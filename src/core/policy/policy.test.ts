@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { decide } from './engine';
+import { DEFAULT_POLICY, parsePolicy, type RouteContext } from './types';
+
+describe('policy', () => {
+  const base: RouteContext = { deviceAvailable: true, online: true, locked: false, task: 'reply', entityTypes: ['PERSON'], maskedCount: 3, tokens: 800 };
+  const rule = (over: Partial<RouteContext>) => decide({ ...base, ...over }, DEFAULT_POLICY);
+  it('fires the first matching rule', () => {
+    expect(rule({ deviceAvailable: false, online: false })).toMatchObject({ ruleId: 'R0', route: 'refuse' });
+    expect(rule({ deviceAvailable: false })).toMatchObject({ ruleId: 'R1', route: 'reduced' });
+    expect(rule({ online: false })).toMatchObject({ ruleId: 'R2', route: 'local' });
+    expect(rule({ entityTypes: ['PERSON', 'HEALTH'] })).toMatchObject({ ruleId: 'R3', route: 'local' });
+    expect(rule({ locked: true })).toMatchObject({ ruleId: 'R4', route: 'local' });
+    expect(rule({ task: 'summarise' })).toMatchObject({ ruleId: 'R5', route: 'local' });
+    expect(rule({ task: 'summarise', tokens: 5000 })).toMatchObject({ ruleId: 'R7', route: 'masked-cloud' });
+    expect(rule({ tokens: 99999 })).toMatchObject({ ruleId: 'R6', route: 'refuse' });
+    expect(rule({}).reason).toContain('3 identifier(s) masked');
+  });
+  it('parses Remote Config defensively', () => {
+    expect(parsePolicy('{{{')).toEqual(DEFAULT_POLICY);
+    const p = parsePolicy('{"pack":"strict","entities":{"HEALTH":"mask","PERSON":"nonsense"},"localMaxTokens":-5}');
+    expect(p.pack).toBe('strict');
+    expect(p.entities.HEALTH).toBe('mask');
+    expect(p.entities.PERSON).toBe('mask');
+    expect(p.localMaxTokens).toBe(DEFAULT_POLICY.localMaxTokens);
+  });
+});

@@ -1,0 +1,30 @@
+import type { Decision, Policy, RouteContext } from './types';
+
+type Rule = { id: string; when: (c: RouteContext, p: Policy) => boolean; route: Decision['route']; reason: (c: RouteContext, p: Policy) => string };
+
+const blocked = (c: RouteContext, p: Policy) => c.entityTypes.filter((t) => p.entities[t] === 'block');
+
+/** Ordered rules: the first match wins, and its id and reason are shown on the route card. */
+export const RULES: Rule[] = [
+  { id: 'R0', route: 'refuse', when: (c) => !c.deviceAvailable && !c.online,
+    reason: () => 'You are offline and this browser has no on-device model, so nothing can run.' },
+  { id: 'R1', route: 'reduced', when: (c) => !c.deviceAvailable,
+    reason: () => 'This browser has no on-device model. Pattern-based masking only: review before sending.' },
+  { id: 'R2', route: 'local', when: (c) => !c.online,
+    reason: () => 'You are offline. Answered on device.' },
+  { id: 'R3', route: 'local', when: (c, p) => blocked(c, p).length > 0,
+    reason: (c, p) => `${blocked(c, p).join(', ')} information found, and the "${p.pack}" policy keeps it on device.` },
+  { id: 'R4', route: 'local', when: (c) => c.locked,
+    reason: () => 'You locked this document to the device.' },
+  { id: 'R5', route: 'local', when: (c, p) => p.localTasks.includes(c.task) && c.tokens <= p.localMaxTokens,
+    reason: (c) => `Short "${c.task}" task: the on-device model is enough. Nothing left this device.` },
+  { id: 'R6', route: 'refuse', when: (c, p) => c.tokens > p.cloudMaxTokens,
+    reason: () => 'This document is too long. Split it and try again.' },
+  { id: 'R7', route: 'masked-cloud', when: () => true,
+    reason: (c) => `Needs cloud quality. ${c.maskedCount} identifier(s) masked first.` },
+];
+
+export function decide(ctx: RouteContext, policy: Policy): Decision {
+  const rule = RULES.find((r) => r.when(ctx, policy))!; // R7 always matches
+  return { route: rule.route, ruleId: rule.id, reason: rule.reason(ctx, policy) };
+}
