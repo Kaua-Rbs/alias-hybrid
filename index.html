@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alias: detection gate</title>
+    <style>
+      body { font: 15px/1.5 system-ui, sans-serif; max-width: 980px; margin: 2rem auto; padding: 0 16px; }
+      textarea { width: 100%; height: 9rem; font: inherit; }
+      table { border-collapse: collapse; margin: 1rem 0; }
+      td, th { border: 1px solid #8884; padding: 4px 10px; text-align: left; vertical-align: top; }
+      pre { white-space: pre-wrap; background: #8881; padding: 12px; border-radius: 6px; }
+      button { font: inherit; padding: 6px 14px; margin-right: 8px; }
+      .bad { color: #c0392b; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <h1>Alias: detection gate</h1>
+    <p>Day-1 check: can the on-device model find identifiers well enough? Status: <b id="status">checking…</b></p>
+    <p>
+      <button id="prepare">1. Prepare on-device model</button>
+      <button id="run">2. Run gate (8 documents)</button>
+    </p>
+    <div id="summary"></div>
+    <pre id="json" hidden></pre>
+    <h2>Try your own text</h2>
+    <textarea id="input" placeholder="Paste text with names, emails, phone numbers…"></textarea>
+    <p><button id="scan">Scan</button> <span id="scanTime"></span></p>
+    <pre id="masked"></pre>
+    <script type="module" src="/src/gate.ts"></script>
+  </body>
+</html>
