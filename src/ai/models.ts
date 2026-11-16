@@ -42,5 +42,5 @@ export const safeHybrid = getGenerativeModel(ai, {
 /** Whether Chrome's built-in model can run here. Availability check only: inference goes through the SDK. */
 export async function deviceAvailability(): Promise<'available' | 'downloadable' | 'downloading' | 'unavailable'> {
   const lm = (globalThis as any).LanguageModel;
-  return lm ? await lm.availability() : 'unavailable';
+  return lm ? await lm.availability(TEXT_ONLY) : 'unavailable'; // same options as our sessions
 }

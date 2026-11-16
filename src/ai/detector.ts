@@ -23,7 +23,6 @@ export const DETECTOR_SCHEMA = {
   additionalProperties: false,
 };
 
-export const DETECTOR_PROMPT_VERSION = 1;
 export const detectorPrompt = (text: string) => `You find personal identifiers in a document so they can be hidden.
 List every one, copying it exactly as written (same spelling and capitals). List each different spelling separately.
 
