@@ -1,0 +1,26 @@
+# Dependencies and builds
+node_modules/
+dist/
+build/
+.vite/
+
+# Firebase
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+
+# Secrets: never commit these (App Check debug tokens, API keys for scripts)
+.env
+.env.*
+!.env.example
+
+# Tooling / OS
+*.log
+.DS_Store
+.idea/
+.vscode/
+coverage/
+
+# Claude Code local settings
+.claude/settings.local.json
