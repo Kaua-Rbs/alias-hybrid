@@ -14,7 +14,8 @@ export class LeakError extends Error {
  * regex detectors recognise that the user or policy did not explicitly allow.
  */
 export function findLeaks(payload: string, vault: Vault, isAllowed: (e: Entity) => boolean = () => false): string[] {
-  const leaks = new Set<string>(payload.match(wholeWordRegex(vault.entries().map(([o]) => o)) ?? /(?!)/g) ?? []);
+  const vaulted = wholeWordRegex(vault.entries().map(([original]) => original));
+  const leaks = new Set<string>(vaulted ? (payload.match(vaulted) ?? []) : []);
   for (const e of regexDetect(payload)) if (!isAllowed(e)) leaks.add(e.text);
   return [...leaks];
 }

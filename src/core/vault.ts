@@ -56,11 +56,6 @@ export class Vault {
     return alias;
   }
 
-  /** Stops masking one exact string (the user clicked a chip to unmask it). */
-  remove(text: string) {
-    this.aliasOf.delete(text);
-  }
-
   /** Every exact string currently masked, with its alias. */
   entries(): [original: string, alias: string][] {
     return [...this.aliasOf];
