@@ -32,6 +32,7 @@ Types:
 - ADDRESS: street addresses, postcodes, named buildings or sites.
 - HEALTH: medical conditions, diagnoses, treatments, medication, sick leave reasons.
 - ID_NUMBER: employee numbers, case numbers, passport, social security, licence plates.
+Never list dates, times, durations, amounts or job titles: they are needed to understand the case.
 
 Example document:
 "Dr. Ana Reyes (staff no. E-4471) told me ana had been off with burnout since she left Northwind Ltd, 12 Mill Lane, Leeds LS1 4AB."
