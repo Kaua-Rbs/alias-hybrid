@@ -68,7 +68,7 @@ Helen Abara, Abara Workplace Consulting`,
   },
   {
     id: 'dense-narrative',
-    text: `Timeline prepared by the investigator. On 2 February, warehouse supervisor Kwame Boateng emailed Sinead O'Connor (compliance) from kwame.b@tessellate.example saying that Dmitri had told the night team to ignore the temperature alarms. O'Connor forwarded it to Dr. Yusuf Demir, the site doctor, because two workers, Lena Fischer and a temp known only as "Bobby", had been treated for frostbite. Fischer later withdrew her complaint. Boateng's car, plate LK21 XGB, was scratched in the Tessellate Foods car park the next day. He lives at Flat 3, 27 Harbour Street, Hull HU1 1AA and has asked for his address to be kept out of the file.`,
-    gold: [P('Kwame Boateng'), P("Sinead O'Connor"), P('Dmitri'), P("O'Connor"), P('Yusuf Demir'), P('Lena Fischer'), P('Bobby'), P('Fischer'), P('Boateng'), O('Tessellate Foods'), E('kwame.b@tessellate.example'), I('LK21 XGB'), H('frostbite'), A('Flat 3, 27 Harbour Street, Hull HU1 1AA')],
+    text: `Timeline prepared by the investigator. On 2 February, warehouse supervisor Kwame Boateng emailed Siobhan O'Mara (compliance) from kwame.b@tessellate.example saying that Dmitri had told the night team to ignore the temperature alarms. O'Mara forwarded it to Dr. Yusuf Demir, the site doctor, because two workers, Lena Fischer and a temp known only as "Bobby", had been treated for frostbite. Fischer later withdrew her complaint. Boateng's car, plate LK21 XGB, was scratched in the Tessellate Foods car park the next day. He lives at Flat 3, 27 Harbour Street, Hull HU1 1AA and has asked for his address to be kept out of the file.`,
+    gold: [P('Kwame Boateng'), P("Siobhan O'Mara"), P('Dmitri'), P("O'Mara"), P('Yusuf Demir'), P('Lena Fischer'), P('Bobby'), P('Fischer'), P('Boateng'), O('Tessellate Foods'), E('kwame.b@tessellate.example'), I('LK21 XGB'), H('frostbite'), A('Flat 3, 27 Harbour Street, Hull HU1 1AA')],
   },
 ];
