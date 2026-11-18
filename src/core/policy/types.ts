@@ -22,7 +22,7 @@ export const DEFAULT_POLICY: Policy = {
     PERSON: 'mask', ORG: 'mask', ADDRESS: 'mask', ID_NUMBER: 'mask', HEALTH: 'block',
     EMAIL: 'mask', PHONE: 'mask', ACCOUNT: 'mask', URL: 'mask', IP: 'mask',
   },
-  localTasks: ['summarise', 'actions'],
+  localTasks: [], // privacy rules decide local routes; cost-saving local tasks are opt-in via Remote Config
   localMaxTokens: 2500,
   cloudMaxTokens: 60000,
   doubleCheck: false,

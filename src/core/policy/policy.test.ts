@@ -16,8 +16,10 @@ describe('policy', () => {
     expect(rule({ contextRisk: 'high', openClue: 'the only night-shift driver' })).toMatchObject({ ruleId: 'R5', route: 'local' });
     expect(rule({ contextRisk: 'high' })).toMatchObject({ ruleId: 'R8' }); // every clue generalised
     expect(decide({ ...base, contextRisk: 'high', openClue: 'x' }, { ...DEFAULT_POLICY, contextRisk: 'warn' })).toMatchObject({ ruleId: 'R8' });
-    expect(rule({ task: 'summarise' })).toMatchObject({ ruleId: 'R6', route: 'local' });
-    expect(rule({ task: 'summarise', tokens: 5000 })).toMatchObject({ ruleId: 'R8', route: 'masked-cloud' });
+    const cheap = { ...DEFAULT_POLICY, localTasks: ['summarise' as const] };
+    expect(decide({ ...base, task: 'summarise' }, cheap)).toMatchObject({ ruleId: 'R6', route: 'local' });
+    expect(decide({ ...base, task: 'summarise', tokens: 5000 }, cheap)).toMatchObject({ ruleId: 'R8', route: 'masked-cloud' });
+    expect(rule({ task: 'summarise' })).toMatchObject({ ruleId: 'R8' }); // off by default
     expect(rule({ tokens: 99999 })).toMatchObject({ ruleId: 'R7', route: 'refuse' });
     expect(rule({ locked: true, tokens: 7000 })).toMatchObject({ ruleId: 'R4', route: 'refuse' }); // too long for the device
     expect(rule({}).reason).toContain('3 identifier(s) masked');
