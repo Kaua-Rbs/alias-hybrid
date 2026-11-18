@@ -12,6 +12,8 @@ export interface Policy {
   localMaxTokens: number;
   cloudMaxTokens: number;
   doubleCheck: boolean;
+  /** What to do when names are hidden but context (a rare role, a shift) still points to a person. */
+  contextRisk: 'warn' | 'local';
 }
 
 export const DEFAULT_POLICY: Policy = {
@@ -24,6 +26,7 @@ export const DEFAULT_POLICY: Policy = {
   localMaxTokens: 2500,
   cloudMaxTokens: 60000,
   doubleCheck: false,
+  contextRisk: 'local',
 };
 
 export type Route = 'local' | 'masked-cloud' | 'reduced' | 'refuse';
@@ -36,6 +39,8 @@ export interface RouteContext {
   entityTypes: EntityType[]; // types found in the document
   maskedCount: number;
   tokens: number; // estimated
+  contextRisk: 'low' | 'medium' | 'high' | 'unknown'; // from the on-device re-identification check
+  openClue?: string; // first context clue the user has not generalised
 }
 
 export interface Decision {
@@ -69,5 +74,6 @@ export function parsePolicy(json: string): Policy {
     localMaxTokens: num(raw.localMaxTokens, d.localMaxTokens),
     cloudMaxTokens: num(raw.cloudMaxTokens, d.cloudMaxTokens),
     doubleCheck: typeof raw.doubleCheck === 'boolean' ? raw.doubleCheck : d.doubleCheck,
+    contextRisk: raw.contextRisk === 'warn' || raw.contextRisk === 'local' ? raw.contextRisk : d.contextRisk,
   };
 }
