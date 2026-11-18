@@ -42,6 +42,11 @@ describe('Vault', () => {
     expect(v.add('Chidi Okafor', 'PERSON')).toBe(a);
     expect(v.restore(a)).toBe('Chidi Okafor');
   });
+  it('never masks a name part the user excluded', () => {
+    const v = new Vault(new Set(['Will']));
+    v.add('Will Hunter', 'PERSON');
+    expect(mask('Will Hunter said Hunter will sign. Will?', v)).toBe('[[PERSON_1]] said [[PERSON_1]] will sign. Will?');
+  });
   it('keeps types apart', () => {
     const v = new Vault();
     v.add('Dupont', 'PERSON');

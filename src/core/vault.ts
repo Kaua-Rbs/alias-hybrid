@@ -15,6 +15,9 @@ export class Vault {
   private link = new Map<string, string>(); // TYPE:lowercased string or name part -> alias
   private counters = new Map<EntityType, number>();
 
+  /** `exclude`: exact strings the user marked as "not an identifier". They are never masked, even as name parts. */
+  constructor(private exclude: ReadonlySet<string> = new Set()) {}
+
   /** Registers an identifier and returns its alias. Reuses the alias of the same person/thing when it can. */
   add(text: string, type: EntityType): string {
     text = text.trim();
@@ -50,7 +53,7 @@ export class Vault {
     for (const p of parts) {
       if (!this.link.has(key(p))) {
         this.link.set(key(p), alias);
-        if (!this.aliasOf.has(p)) this.aliasOf.set(p, alias);
+        if (!this.aliasOf.has(p) && !this.exclude.has(p)) this.aliasOf.set(p, alias);
       }
     }
     return alias;
