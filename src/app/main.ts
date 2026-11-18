@@ -203,7 +203,9 @@ function renderContext() {
       c.text,
       s.kept.has(c.text)
         ? 'Kept as written <button class="link" data-act="undo">Undo</button>'
-        : '<button data-act="generalise">Generalise</button> <button class="ghost" data-act="keep">Keep</button>',
+        : [...s.generalised.values()].some((to) => to.includes(c.text)) // already a rewrite: no rewrite chains
+          ? '<button class="ghost" data-act="keep">Keep</button>'
+          : '<button data-act="generalise">Generalise</button> <button class="ghost" data-act="keep">Keep</button>',
     );
   }
   // Rewrites stay listed after a re-check replaces the clues, so the user can always see and undo them.
