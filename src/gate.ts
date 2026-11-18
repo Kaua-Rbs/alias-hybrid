@@ -5,6 +5,7 @@ import { mask } from './core/mask';
 import type { Entity } from './core/types';
 import { Vault } from './core/vault';
 import { GATE_DOCS } from './eval/gateDocs';
+import { residual } from './eval/score';
 
 const $ = (id: string) => document.getElementById(id)!;
 const generate = async (prompt: string) => (await detector.generateContent(prompt)).response.text();
@@ -54,16 +55,19 @@ $('run').onclick = async () => {
     const missed: string[] = [];
     const extras: string[] = [];
     let seconds = 0;
+    let docsStillNamingSomeone = 0;
     try {
       for (const doc of GATE_DOCS) {
         summary.textContent = `Running "${name}" on ${doc.id}…`;
         const r = await scan(doc.text, useModel);
         seconds += r.seconds;
-        // End-to-end recall: a gold identifier counts as found when it no longer appears in the masked text.
+        // End-to-end recall: a gold identifier counts as found only when no part of it is left readable.
+        const left = residual(doc.text, r.vault, doc.gold);
+        if (left.some((g) => g.type === 'PERSON')) docsStillNamingSomeone++;
         for (const g of doc.gold) {
           const t = (byType[g.type] ??= { found: 0, total: 0 });
           t.total++;
-          if (r.masked.includes(g.text)) missed.push(`${doc.id}: ${g.type} ${g.text}`);
+          if (left.includes(g)) missed.push(`${doc.id}: ${g.type} ${g.text}`);
           else t.found++;
         }
         const isGold = (e: Entity) => doc.gold.some((g) => g.text.includes(e.text) || e.text.includes(g.text));
@@ -81,6 +85,7 @@ $('run').onclick = async () => {
       recallPct: Object.fromEntries(Object.entries(byType).map(([k, t]) => [k, pct(t)])),
       secondsPer1000Words: +((longSeconds / wordCount(long)) * 1000).toFixed(1),
       secondsPerShortDoc: +(seconds / GATE_DOCS.length).toFixed(1),
+      docsStillNamingSomeone: `${docsStillNamingSomeone} of ${GATE_DOCS.length}`,
       missed,
       extras,
     };
