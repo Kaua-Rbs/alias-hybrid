@@ -9,5 +9,5 @@ export const firebaseConfig = {
   appId: '1:609550478458:web:c8e3c3bf62e1d26b919fc3',
 };
 
-/** reCAPTCHA Enterprise site key for App Check on the hosted domain. Empty until the project exists. */
+/** reCAPTCHA Enterprise site key for App Check on the hosted domain. Public, like the config above. */
 export const RECAPTCHA_SITE_KEY = '6LdqviQuAAAAAGT00kRZ9MsjMooY2zB-vqPEJSmu';
