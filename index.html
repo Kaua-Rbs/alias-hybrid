@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alias</title>
+    <meta name="description" content="Cloud AI that never learns who you're talking about. On-device masking, cloud reasoning, on-device restore." />
+  </head>
+  <body data-phase="edit">
+    <header class="top">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">A</span>
+        <div>
+          <h1>Alias</h1>
+          <p class="tagline">Cloud AI that never learns who you're talking about.</p>
+        </div>
+      </div>
+      <div class="device">
+        <span id="device" class="pill">Checking on-device model…</span>
+        <button id="prepare" class="ghost" hidden>Download on-device model</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card" aria-labelledby="h-source">
+        <div class="card-head">
+          <h2 id="h-source"><span class="step">1</span> Case document</h2>
+          <span class="scope local">Stays on this device</span>
+        </div>
+        <div class="samples" id="samples"></div>
+        <textarea id="input" class="only-edit" spellcheck="false" placeholder="Paste a report, a witness statement or interview notes…"></textarea>
+        <div id="source" class="doc only-review" aria-live="polite"></div>
+        <div class="toolbar">
+          <button id="scan" class="primary only-edit">Scan for identifiers</button>
+          <span class="only-review mask-tools">
+            <select id="maskType" aria-label="Type of the selected text">
+              <option value="PERSON">Person</option>
+              <option value="ORG">Organisation</option>
+              <option value="ADDRESS">Address</option>
+              <option value="ID_NUMBER">ID or number</option>
+              <option value="HEALTH">Health</option>
+            </select>
+            <button id="maskSel">Hide selected text</button>
+            <button id="edit" class="ghost">Edit text</button>
+          </span>
+        </div>
+        <p id="scanStatus" class="status" role="status"></p>
+      </section>
+
+      <section class="card" aria-labelledby="h-out">
+        <div class="card-head">
+          <h2 id="h-out"><span class="step">2</span> What leaves this device</h2>
+          <span class="scope cloud" id="outScope">Masked text only</span>
+        </div>
+        <div class="only-idle explainer">
+          <p><strong>How Alias works</strong></p>
+          <ol>
+            <li><strong>On this device</strong>, a built-in model finds names, contact details and IDs and swaps each for a token like <code>[[PERSON_1]]</code>.</li>
+            <li>You check the result and fix anything it missed.</li>
+            <li><strong>The cloud model</strong> reasons over the masked text only. A deterministic check blocks any identifier that slipped through.</li>
+            <li><strong>Back on this device</strong>, the real names are put back into the answer.</li>
+          </ol>
+          <p>Some cases never leave the device at all: health data, cases you lock, and cases where context alone still points to a person.</p>
+        </div>
+        <p id="outSummary" class="summary only-review"></p>
+        <div id="context" class="context only-review"></div>
+        <div id="outbound" class="doc outbound only-review"></div>
+        <label class="lock only-review"><input type="checkbox" id="lock" /> Keep this case on this device</label>
+      </section>
+
+      <section class="card" aria-labelledby="h-result">
+        <div class="card-head">
+          <h2 id="h-result"><span class="step">3</span> Result</h2>
+          <span class="scope local">Names restored on this device</span>
+        </div>
+        <div class="tasks" id="tasks" role="radiogroup" aria-label="Task"></div>
+        <input id="question" class="question" placeholder="Your question about the case…" hidden />
+        <div id="route" class="route" aria-live="polite"></div>
+        <button id="run" class="primary run" disabled>Scan a document first</button>
+        <div id="answer" class="answer" aria-live="polite"></div>
+        <p id="answerMeta" class="meta"></p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span id="policyInfo"></span>
+      <span>Masking reduces exposure; it is not anonymisation. Always check before sending.</span>
+      <a href="gate.html">Detection benchmark</a>
+    </footer>
+    <script type="module" src="/src/app/main.ts"></script>
+  </body>
+</html>
