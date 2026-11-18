@@ -1,5 +1,6 @@
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from 'firebase/ai';
 import { app } from '../firebase/app';
+import { CONTEXT_SCHEMA } from './context';
 import { DETECTOR_SCHEMA } from './detector';
 
 const ai = getAI(app, { backend: new GoogleAIBackend() });
@@ -18,6 +19,12 @@ const TEXT_ONLY = {
 export const detector = getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_ON_DEVICE,
   onDeviceParams: { createOptions: TEXT_ONLY, promptOptions: { responseConstraint: DETECTOR_SCHEMA } },
+});
+
+/** Re-identification check. It reads masked text, but stays on device: it is a privacy judgement, not a convenience. */
+export const contextChecker = getGenerativeModel(ai, {
+  mode: InferenceMode.ONLY_ON_DEVICE,
+  onDeviceParams: { createOptions: TEXT_ONLY, promptOptions: { responseConstraint: CONTEXT_SCHEMA } },
 });
 
 /** Answers on the raw document when the route is local. Same reason. */
