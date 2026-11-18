@@ -15,7 +15,7 @@ export class Vault {
   private link = new Map<string, string>(); // TYPE:lowercased string or name part -> alias
   private counters = new Map<EntityType, number>();
 
-  /** `exclude`: exact strings the user marked as "not an identifier". They are never masked, even as name parts. */
+  /** `exclude`: strings the user marked as "not an identifier". Name parts in it are never masked; callers skip excluded full entities. */
   constructor(private exclude: ReadonlySet<string> = new Set()) {}
 
   /** Registers an identifier and returns its alias. Reuses the alias of the same person/thing when it can. */
