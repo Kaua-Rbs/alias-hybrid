@@ -7,6 +7,8 @@ describe('policy', () => {
   const rule = (over: Partial<RouteContext>) => decide({ ...base, ...over }, DEFAULT_POLICY);
   it('fires the first matching rule', () => {
     expect(rule({ deviceAvailable: false, online: false })).toMatchObject({ ruleId: 'R0', route: 'refuse' });
+    expect(rule({ deviceAvailable: false, locked: true })).toMatchObject({ ruleId: 'R0', route: 'refuse' });
+    expect(rule({ deviceAvailable: false, entityTypes: ['HEALTH'] })).toMatchObject({ ruleId: 'R0', route: 'refuse' });
     expect(rule({ deviceAvailable: false })).toMatchObject({ ruleId: 'R1', route: 'reduced' });
     expect(rule({ online: false })).toMatchObject({ ruleId: 'R2', route: 'local' });
     expect(rule({ entityTypes: ['PERSON', 'HEALTH'] })).toMatchObject({ ruleId: 'R3', route: 'local' });

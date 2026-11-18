@@ -6,8 +6,11 @@ const blocked = (c: RouteContext, p: Policy) => c.entityTypes.filter((t) => p.en
 
 /** Ordered rules: the first match wins, and its id and reason are shown on the route card. */
 export const RULES: Rule[] = [
-  { id: 'R0', route: 'refuse', when: (c) => !c.deviceAvailable && !c.online,
-    reason: () => 'You are offline and this browser has no on-device model, so nothing can run.' },
+  // A document that must stay local can never fall through to the cloud just because the device model is missing.
+  { id: 'R0', route: 'refuse', when: (c, p) => !c.deviceAvailable && (!c.online || c.locked || blocked(c, p).length > 0),
+    reason: (c) => c.online
+      ? 'This document must stay on this device, but this browser has no on-device model.'
+      : 'You are offline and this browser has no on-device model, so nothing can run.' },
   { id: 'R1', route: 'reduced', when: (c) => !c.deviceAvailable,
     reason: () => 'This browser has no on-device model. Pattern-based masking only: review before sending.' },
   { id: 'R2', route: 'local', when: (c) => !c.online,
