@@ -92,9 +92,12 @@ $('run').onclick = async () => {
   }
 
   const model = result['regex + model'] as any;
-  const go = model.recallPct.PERSON >= 90 && model.secondsPer1000Words < 20;
-  summary.textContent = `PERSON recall ${model.recallPct.PERSON}% (gate: 90%), ${model.secondsPer1000Words} s per 1,000 words (gate: 20). ${go ? 'GO' : 'Below gate: see blueprint section 9.'}`;
-  summary.className = go ? '' : 'bad';
+  // Blueprint section 9: 90%+ go; 75-90% go with mandatory review; below that, or too slow, stop.
+  const person = model.recallPct.PERSON;
+  const fast = model.secondsPer1000Words < 20;
+  const verdict = !fast || person < 75 ? 'STOP: see blueprint section 9.' : person < 90 ? 'GO, with mandatory review.' : 'GO';
+  summary.textContent = `PERSON recall ${person}%, ${model.secondsPer1000Words} s per 1,000 words, ${model.docsStillNamingSomeone} documents still name someone. ${verdict}`;
+  summary.className = verdict.startsWith('STOP') ? 'bad' : '';
   $('json').hidden = false;
   $('json').textContent = JSON.stringify(result, null, 2);
 };
