@@ -7,7 +7,7 @@ type Rule = { id: string; when: (c: RouteContext, p: Policy) => boolean; route: 
 
 const blocked = (c: RouteContext, p: Policy) => c.entityTypes.filter((t) => p.entities[t] === 'block');
 
-/** Ordered rules: the first match wins, and its id and reason are shown on the route card. */
+/** Ordered rules: the first match wins, and its id and reason are shown in the release bar. */
 export const RULES: Rule[] = [
   // A document that must stay local can never fall through to the cloud just because the device model is missing.
   { id: 'R0', route: 'refuse', when: (c, p) => !c.deviceAvailable && (!c.online || c.locked || blocked(c, p).length > 0),

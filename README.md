@@ -8,7 +8,7 @@ Alias is a Chrome workspace for independent workplace investigators who need hel
 
 | Case | What to check |
 | --- | --- |
-| Fraud report | Scan, correct any missed identifiers, recheck the preview, and approve the masked cloud brief. Check that names return in the answer. |
+| Fraud report | Scan, then let the readable-name check circle the names the scan missed in the outgoing copy. Sending stays blocked until you hide them. Approve the masked cloud brief and check that names return in the answer. |
 | Witness statement | Review the role, location, and shift clues that can identify someone even after names are hidden. The standard policy keeps high-risk cases with unresolved clues on-device. |
 | Health note | Detected health information routes the brief on-device under the standard policy. |
 
@@ -42,7 +42,7 @@ Case → on-device detection → editable mask + context review
 | `ONLY_IN_CLOUD` | Cloud tasks using the reviewed text after the outgoing identifier check |
 | `PREFER_ON_DEVICE` | Reserved for low-stakes helpers that receive already-masked text |
 
-Remote Config supplies the routing policy. The route card shows the winning rule. A case can run locally because it is locked, because the policy blocks an entity type, or because context still identifies someone. The request history records metadata in this browser, including route, rule, latency, and estimated input tokens.
+Remote Config supplies the routing policy. The release bar shows the route, the winning rule and its reason, and holds the button that runs the task. A case can run locally because it is locked, because the policy blocks an entity type, or because context still identifies someone. The request history records metadata in this browser, including route, rule, latency, and estimated input tokens.
 
 ## Evaluation
 
