@@ -22,8 +22,10 @@ and do not promise any outcome. Sign it "The investigator".`,
 and in which order, and any measures to protect the reporter from retaliation. One line each.`,
 };
 
+const NO_INVENTION = 'Use only facts in the case document. Never invent dates, case references or names; write [to confirm] where one is needed.';
+
 /** The full task prompt. The same text goes to the device or (masked) to the cloud, so answers are comparable. */
 export function taskPrompt(task: Task, document: string, question = ''): string {
   const instruction = task === 'ask' ? `Answer this question about the case: ${question}` : INSTRUCTIONS[task];
-  return `You assist an independent workplace investigator.\n${instruction}\n\nCase document:\n"""\n${document}\n"""`;
+  return `You assist an independent workplace investigator.\n${instruction}\n${NO_INVENTION}\n\nCase document:\n"""\n${document}\n"""`;
 }
