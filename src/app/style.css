@@ -214,3 +214,8 @@ mark.clue { background: var(--clue); color: inherit; border-radius: 3px; padding
 
 body:not([data-phase='review']) .only-review { display: none !important; }
 body[data-phase='review'] .only-edit, body[data-phase='review'] .only-idle { display: none !important; }
+
+mark.readable { background: transparent; color: inherit; outline: 2px solid var(--bad); outline-offset: 1px; border-radius: 999px; padding: 0 3px; }
+.readable-list { margin-bottom: 10px; padding: 10px 12px; border: 2px solid var(--bad); border-radius: 8px; font-size: 14px; }
+.readable-list p { margin: 0 0 6px; }
+.readable-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

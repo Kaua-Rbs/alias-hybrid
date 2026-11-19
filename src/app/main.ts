@@ -6,6 +6,7 @@ import { TASK_LABELS, taskPrompt } from '../ai/tasks';
 import { LeakError } from '../core/leakcheck';
 import { mask, wholeWordRegex } from '../core/mask';
 import { decide } from '../core/policy/engine';
+import { readableSuspects } from '../core/readable';
 import { DEFAULT_POLICY, TASKS, type Decision, type Route, type Task } from '../core/policy/types';
 import { estimateTokens, type Entity, type EntityType } from '../core/types';
 import { Vault } from '../core/vault';
@@ -26,6 +27,7 @@ const s = {
   contextReview: null as { text: string; result: ContextCheck | 'checking' | 'failed' } | null,
   generalised: new Map<string, string>(), // clue phrase -> safer phrase, applied to outbound text
   kept: new Set<string>(), // clues the user chose to keep as written
+  dismissed: new Set<string>(), // readable strings the user confirmed are not identifiers
   locked: false,
   task: 'summarise' as Task,
   policy: DEFAULT_POLICY,
@@ -59,9 +61,12 @@ const maskedQuestion = (v: Vault) => s.task === 'ask' ? mask(questionInput(), v)
 const reviewText = (document: string, question: string) => question ? `Question: ${question}\n\n${document}` : document;
 const openClues = () => (contextResult()?.clues ?? []).filter((c) => !s.generalised.has(c.text) && !s.kept.has(c.text));
 const sendsToCloud = (d: Decision) => d.route === 'masked-cloud' || d.route === 'reduced';
+const suspects = (v: Vault, preview: string) => readableSuspects(preview, v, s.dismissed);
 
-function approvalHold(d: Decision, preview: string): string | null {
+function approvalHold(d: Decision, preview: string, v: Vault): string | null {
   if (!sendsToCloud(d)) return null;
+  const readable = suspects(v, preview).length;
+  if (readable) return `Resolve ${readable} readable name${readable === 1 ? '' : 's'} first`;
   if (devicePending()) return 'Wait for the on-device model';
   if (!deviceReady()) return null;
   if (s.contextReview?.result === 'checking') return 'Checking context…';
@@ -134,7 +139,7 @@ function renderReview(v: Vault) {
   const document = outbound(v);
   const preview = reviewText(document, maskedQuestion(v));
   const d = decision(v, preview);
-  const hold = approvalHold(d, preview);
+  const hold = approvalHold(d, preview, v);
   renderOutbound(v, preview, d, hold);
   renderContext(document, preview);
   renderRoute(d, hold);
@@ -200,8 +205,18 @@ function renderOutbound(v: Vault, masked: string, d: Decision, hold: string | nu
   if (s.contextReview?.text === masked) {
     for (const c of openClues()) html = html.split(esc(c.text)).join(`<mark class="clue">${esc(c.text)}</mark>`);
   }
-  html = html.replace(/\[\[([A-Z_]+)_\d+\]\]/g, (m, type: string) => `<span class="alias t-${type}">${m}</span>`);
+  const readable = sends ? suspects(v, masked) : [];
+  const re = wholeWordRegex(readable.map((r) => esc(r.text)));
+  if (re) html = html.replace(re, (m) => `<mark class="readable">${m}</mark>`);
+  html = html.replace(/\[\[([A-Z_]+)_\d+\]\]/g, (m, type: string) =>
+    `<span class="alias t-${type}" title="${esc(v.restore(m) ?? '')} · sent as ${m}">${m}</span>`);
   $('outbound').innerHTML = html;
+  $('readable').hidden = !readable.length;
+  $('readable').innerHTML = readable.length
+    ? `<p><strong>${readable.length} possible name${readable.length === 1 ? '' : 's'} still readable.</strong> Hide ${readable.length === 1 ? 'it' : 'each one'}, or confirm it is not an identifier.</p><ul>${readable
+      .map((r) => `<li data-text="${esc(r.text)}"><q>${esc(r.text)}</q> <button data-act="hide">Hide as person</button> <button class="ghost" data-act="dismiss">Not an identifier</button></li>`)
+      .join('')}</ul>`
+    : '';
   $('outbound').classList.toggle('dim', !sends);
 }
 
@@ -305,6 +320,7 @@ async function scan() {
   s.excluded.clear();
   s.generalised.clear();
   s.kept.clear();
+  s.dismissed.clear();
   clearAnswer();
   render();
   const t0 = performance.now();
@@ -405,7 +421,7 @@ async function run() {
   const cloudQuestion = maskedQuestion(v);
   const preview = reviewText(masked, cloudQuestion);
   const d = decision(v, preview);
-  if (d.route === 'refuse' || approvalHold(d, preview)) return;
+  if (d.route === 'refuse' || approvalHold(d, preview, v)) return;
   if (s.task === 'ask' && !question) return setStatus('Type your question first.');
   s.running = true;
   clearAnswer();
@@ -516,6 +532,16 @@ $('maskSel').onclick = () => {
   s.entities.push({ text: sel, type: $<HTMLSelectElement>('maskType').value as EntityType });
   window.getSelection()?.removeAllRanges();
   render();
+};
+
+$('readable').onclick = (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-act]');
+  const text = btn?.closest<HTMLElement>('[data-text]')?.dataset.text;
+  if (!btn || !text) return;
+  if (btn.dataset.act === 'hide') s.entities.push({ text, type: 'PERSON' });
+  else s.dismissed.add(text);
+  render();
+  void checkContext(); // the preview changed, so the context check must run again before sending
 };
 
 $('context').onclick = (e) => {
