@@ -12,6 +12,7 @@ import { estimateTokens, type Entity, type EntityType } from '../core/types';
 import { Vault } from '../core/vault';
 import { watchPolicy } from '../firebase/policy';
 import { appendRequest, listRequests, withheldByType } from './ledger';
+import { md } from './markdown';
 import { SAMPLES } from './samples';
 import './style.css';
 
@@ -33,6 +34,8 @@ const s = {
   policy: DEFAULT_POLICY,
   device: 'checking' as Awaited<ReturnType<typeof deviceAvailability>> | 'checking' | 'check-failed',
   running: false,
+  answer: '', // the last completed answer, names restored
+  lastRun: '', // route, task and preview of the last completed run, to tell a repeat send from a new one
 };
 const deviceReady = () => s.device === 'available';
 const devicePending = () => !deviceReady() && s.device !== 'unavailable';
@@ -142,7 +145,7 @@ function renderReview(v: Vault) {
   const hold = approvalHold(d, preview, v);
   renderOutbound(v, preview, d, hold);
   renderContext(document, preview);
-  renderRoute(d, hold);
+  renderRoute(d, hold, preview);
 }
 
 function mountTasks() {
@@ -272,34 +275,24 @@ function renderContext(documentText: string, preview: string) {
   if (list.children.length) box.append(list);
 }
 
-function renderRoute(d: Decision, hold: string | null) {
+const runKey = (d: Decision, preview: string) => `${d.route}\n${s.task}\n${preview}`;
+
+function renderRoute(d: Decision, hold: string | null, preview: string) {
   $('route').className = hold ? 'route' : `route r-${d.route}`;
   $('route').innerHTML = hold
     ? '<div class="route-head"><span class="badge">Cloud approval pending</span></div>'
     : `<div class="route-head"><span class="badge">${ROUTE_LABEL[d.route]}</span><span class="rule" title="Policy rule that decided">${d.ruleId}</span></div><p>${esc(d.reason)}</p>`;
   const run = $<HTMLButtonElement>('run');
+  const repeat = !s.running && s.lastRun === runKey(d, preview);
   run.disabled = s.running || d.route === 'refuse' || hold !== null;
+  run.classList.toggle('primary', !repeat);
   run.textContent = s.running
     ? 'Running…'
     : hold ?? (d.route === 'refuse'
       ? 'Cannot run'
       : d.route === 'local'
-        ? 'Run on this device'
-        : 'Approve and send masked text');
-}
-
-/** Minimal, escaped Markdown for model answers: headings, bullets, bold. */
-function md(t: string): string {
-  return esc(t)
-    .split('\n')
-    .map((line) => {
-      const h = line.match(/^#{1,4}\s+(.*)/);
-      if (h) return `<h4>${h[1]}</h4>`;
-      if (/^\s*([-*•]|\d+[.)])\s+/.test(line)) return `<p class="li">${line.replace(/^\s*[-*]\s+/, '• ')}</p>`;
-      return line.trim() ? `<p>${line}</p>` : '';
-    })
-    .join('')
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        ? repeat ? 'Run again on this device' : 'Run on this device'
+        : repeat ? 'Send again' : 'Approve and send masked text');
 }
 
 // ---------- actions ----------
@@ -383,8 +376,13 @@ Phrase: "${clue}"`;
 }
 
 function clearAnswer() {
+  s.answer = '';
+  s.lastRun = '';
   $('answer').innerHTML = '';
   $('answerMeta').textContent = '';
+  $('ran').hidden = true;
+  $('answerActions').hidden = true;
+  $('retry').hidden = true;
 }
 
 async function renderLedger() {
@@ -435,28 +433,43 @@ async function run() {
     text += chunk;
     $('answer').innerHTML = md(text);
   };
+  const ran = (where: 'device' | 'cloud', label: string) => {
+    $('ran').className = `ran ran-${where}`;
+    $('ran').textContent = label;
+    $('ran').hidden = false;
+  };
   try {
     if (d.route === 'local') {
       const { stream, response } = await localTask.generateContentStream(input);
       for await (const c of stream) show(c.text());
       const source = (await response).inferenceSource;
-      $('answerMeta').textContent = `${source === 'on_device' ? 'Ran on this device' : `Ran: ${source}`} · ${secs(t0)} s · nothing was sent.`;
+      ran('device', source === 'on_device' ? 'Ran on this device' : `Ran: ${source}`);
+      $('answerMeta').textContent = `${secs(t0)} s · nothing was sent.`;
     } else {
       const gen = askCloud(input, v, { isAllowed: (e) => s.excluded.has(e.text) });
       let r = await gen.next();
       for (; !r.done; r = await gen.next()) show(r.value);
       const { inferenceSource, unknownAliases } = r.value;
-      $('answerMeta').textContent = `${inferenceSource === 'in_cloud' ? 'Ran in the cloud' : `Ran: ${inferenceSource}`} · ${secs(t0)} s · ${v.size} identifiers withheld, names restored on this device.${
+      ran('cloud', inferenceSource === 'in_cloud' ? 'Ran in the cloud · names restored on this device' : `Ran: ${inferenceSource}`);
+      $('answerMeta').textContent = `${secs(t0)} s · ${v.size} identifier${v.size === 1 ? '' : 's'} withheld.${
         unknownAliases.length ? ` Unknown tokens in the answer: ${unknownAliases.join(', ')}.` : ''
       }`;
     }
+    s.answer = text;
+    s.lastRun = runKey(d, preview);
   } catch (e) {
     outcome = e instanceof LeakError ? 'Blocked' : 'Failed';
+    $('answer').innerHTML = '';
     $('answerMeta').textContent =
       e instanceof LeakError
         ? `Blocked before sending: ${e.leaks.join(', ')} would have left the device. Hide them, or click them in the document to confirm they are not identifiers.`
-        : `Failed: ${(e as Error).message}`;
+        : d.route === 'local'
+          ? 'The on-device answer stopped before it finished. Nothing was sent. Try again.'
+          : 'The cloud answer was interrupted. The case is still masked on this device. Try again.';
+    $('retry').hidden = e instanceof LeakError;
+    if (!(e instanceof LeakError)) console.warn('Alias run failed', e);
   }
+  $('answerActions').hidden = !s.answer;
   const milliseconds = Math.round(performance.now() - t0);
   s.running = false;
   render();
@@ -501,6 +514,22 @@ $('edit').onclick = () => {
   render();
 };
 $('run').onclick = run;
+$('retry').onclick = run;
+$('copyAnswer').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(s.answer);
+    $('answerMeta').textContent = 'Copied to the clipboard.';
+  } catch {
+    $('answerMeta').textContent = 'Copying is blocked in this browser. Select the text and copy it instead.';
+  }
+};
+$('downloadAnswer').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([s.answer], { type: 'text/markdown' }));
+  a.download = `alias-${s.task}.md`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
 $('question').oninput = () => {
   if (s.phase === 'review') renderReview(buildVault());
 };

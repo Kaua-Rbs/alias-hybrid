@@ -219,3 +219,9 @@ mark.readable { background: transparent; color: inherit; outline: 2px solid var(
 .readable-list { margin-bottom: 10px; padding: 10px 12px; border: 2px solid var(--bad); border-radius: 8px; font-size: 14px; }
 .readable-list p { margin: 0 0 6px; }
 .readable-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ran { margin: 12px 0 0; font-size: 13px; font-weight: 700; }
+.answer hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
+.table-wrap { overflow-x: auto; margin: 8px 0; }
+.answer table { border-collapse: collapse; font-size: 14px; }
+.answer th, .answer td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+.answer-actions { display: flex; gap: 8px; flex-wrap: wrap; }

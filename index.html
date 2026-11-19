@@ -83,8 +83,13 @@
         </div>
         <div id="route" class="route" aria-live="polite"></div>
         <button id="run" class="primary run" disabled>Scan a document first</button>
+        <p id="ran" class="ran" hidden></p>
         <div id="answer" class="answer" aria-live="polite"></div>
         <p id="answerMeta" class="meta"></p>
+        <div class="answer-actions">
+          <button id="retry" hidden>Try again</button>
+          <span id="answerActions" hidden><button id="copyAnswer">Copy result</button> <button id="downloadAnswer">Download .md</button></span>
+        </div>
       </section>
     </main>
 
