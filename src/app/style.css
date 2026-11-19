@@ -196,8 +196,8 @@ mark.readable { background: transparent; color: inherit; font-weight: 700; outli
 .readable-list { margin: 0 0 14px; padding: 12px 14px; border: 2px solid var(--stamp); background: var(--stamp-tint); font-size: 15px; }
 .readable-list p { margin: 0 0 8px; }
 .readable-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.readable-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.readable-list q { font: 700 16px var(--typed); margin-right: auto; }
+.readable-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; justify-items: start; }
+.readable-list q { font: 700 16px var(--typed); overflow-wrap: anywhere; }
 
 .copy-wrap { margin-bottom: 14px; }
 .stamp {
@@ -290,7 +290,7 @@ mark.readable { background: transparent; color: inherit; font-weight: 700; outli
 
 body:not([data-phase='review']) .only-review { display: none !important; }
 body[data-phase='review'] .only-edit, body[data-phase='review'] .only-idle { display: none !important; }
-@media (max-width: 520px) { .readable-list q { flex-basis: 100%; } }
+@media (max-width: 520px) { .readable-list q { grid-column: 1 / -1; } }
 
 /* ---------- motion: only where state changes ---------- */
 @keyframes ink { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
