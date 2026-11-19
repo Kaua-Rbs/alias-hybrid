@@ -27,6 +27,13 @@
   --bar-label: #ffffff;
   --header: #121212;
   --header-ink: #f2f2ee;
+  /* The header is dark in both modes, so its secondary colours are not redefined for dark mode. */
+  --header-ink-2: #b9bab5;
+  --header-rule: #4a4b48;
+  --header-rule-strong: #6b6c68;
+  --header-ok: #9fe0bd;
+  --header-warn: #f2c063;
+  --header-bad: #ff9b92;
   --stamp: #b3261e;
   --stamp-tint: #fbeae8;
   --warn: #7a4f00;
@@ -92,16 +99,16 @@ code { font-family: var(--typed); font-size: 0.95em; }
   padding: 10px 24px; background: var(--header); color: var(--header-ink);
 }
 .brand { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.case-label { margin: 0 0 0 10px; padding-left: 14px; border-left: 1px solid #4a4b48; font-size: 14px; font-weight: 600; color: var(--header-ink); }
+.case-label { margin: 0 0 0 10px; padding-left: 14px; border-left: 1px solid var(--header-rule); font-size: 14px; font-weight: 600; color: var(--header-ink); }
 .logo { display: inline-block; width: 30px; height: 12px; background: var(--header-ink); }
 h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
-.tagline { margin: 0; color: #b9bab5; font-size: 13px; }
+.tagline { margin: 0; color: var(--header-ink-2); font-size: 13px; }
 .device { display: flex; align-items: center; gap: 8px; }
 .pill { padding: 4px 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid currentColor; }
-.pill.ok { color: #9fe0bd; }
-.pill.warn { color: #f2c063; }
-.pill.bad { color: #ff9b92; }
-.top button { background: transparent; color: var(--header-ink); border-color: #6b6c68; }
+.pill.ok { color: var(--header-ok); }
+.pill.warn { color: var(--header-warn); }
+.pill.bad { color: var(--header-bad); }
+.top button { background: transparent; color: var(--header-ink); border-color: var(--header-rule-strong); }
 
 /* ---------- layout ---------- */
 .grid {
