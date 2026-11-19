@@ -132,6 +132,8 @@ function render() {
   $('scanHelp').hidden = s.phase !== 'edit' || s.device !== 'unavailable';
 
   if (s.phase !== 'review') {
+    shownRoute = '';
+    shownTokens = new Map();
     $('route').innerHTML = '';
     $<HTMLButtonElement>('run').disabled = true;
     $('run').textContent = s.phase === 'scanning' ? 'Scanning…' : 'Scan a document first';
@@ -208,8 +210,9 @@ function renderOutbound(v: Vault, masked: string, d: Decision, hold: string | nu
   $('outScope').textContent = sends ? 'Leaves this device' : 'Nothing is sent';
   $('outScope').className = `scope ${sends ? 'cloud' : 'local'}`;
   const released = sends && s.lastRun === runKey(d, masked);
+  const pressed = released && !$('stamp').classList.contains('released'); // only the moment it lands
   $('stamp').hidden = !released && sends;
-  $('stamp').className = `stamp ${released ? 'released' : 'withheld'}`;
+  $('stamp').className = `stamp ${released ? 'released' : 'withheld'}${pressed ? ' press' : ''}`;
   $('stamp').innerHTML = released ? `Released<small>${esc(s.releasedAt)} · masked copy</small>` : 'Not sent<small>Stays on this device</small>';
   const words = masked.split(/\s+/).filter(Boolean).length;
   $('outSummary').innerHTML = `<strong>${v.size}</strong> identifier${v.size === 1 ? '' : 's'} withheld on this device. ${
@@ -222,7 +225,12 @@ function renderOutbound(v: Vault, masked: string, d: Decision, hold: string | nu
   const readable = sends ? suspects(v, masked) : [];
   const re = wholeWordRegex(readable.map((r) => esc(r.text)));
   if (re) html = html.replace(re, (m) => `<mark class="readable">${m}</mark>`);
-  html = bars(html, v);
+  // Bars ink in only where the mask just changed: tokens that appear more often than in the last render.
+  const counts = new Map<string, number>();
+  for (const [m] of masked.matchAll(/\[\[[A-Z_]+_\d+\]\]/g)) counts.set(m, (counts.get(m) ?? 0) + 1);
+  const fresh = new Set([...counts].filter(([t, n]) => n > (shownTokens.get(t) ?? 0)).map(([t]) => t));
+  shownTokens = counts;
+  html = bars(html, v, fresh);
   $('outbound').innerHTML = html;
   $('readable').hidden = !readable.length;
   $('readable').innerHTML = readable.length
@@ -234,9 +242,10 @@ function renderOutbound(v: Vault, masked: string, d: Decision, hold: string | nu
 }
 
 /** Each token becomes a labelled bar ("PERSON 2"); hovering decodes it, on this device only. Takes escaped HTML. */
-const bars = (html: string, v: Vault) =>
+let shownTokens = new Map<string, number>();
+const bars = (html: string, v: Vault, fresh?: ReadonlySet<string>) =>
   html.replace(/\[\[([A-Z_]+)_(\d+)\]\]/g, (m, type: string, n: string) =>
-    `<span class="alias t-${type}" title="${esc(v.restore(m) ?? '')} · sent as ${m}">${type.replace(/_/g, ' ')} ${n}</span>`);
+    `<span class="alias t-${type}${fresh?.has(m) ? ' ink' : ''}" title="${esc(v.restore(m) ?? '')} · sent as ${m}">${type.replace(/_/g, ' ')} ${n}</span>`);
 
 function renderContext(documentText: string, preview: string, v: Vault) {
   const box = $('context');
@@ -302,8 +311,16 @@ function renderContext(documentText: string, preview: string, v: Vault) {
 
 const runKey = (d: Decision, preview: string) => `${d.route}\n${s.task}\n${preview}`;
 
+let shownRoute = '';
 function renderRoute(d: Decision, hold: string | null, preview: string, v: Vault) {
-  $('route').className = hold ? 'route' : `route r-${d.route}`;
+  const key = hold ? `hold:${d.route}` : `${d.route}:${d.ruleId}`;
+  if (key !== shownRoute) { // replay the entrance only when the decision itself changes
+    shownRoute = key;
+    $('route').classList.remove('enter');
+    void $('route').offsetWidth;
+    $('route').classList.add('enter');
+  }
+  $('route').className = `${hold ? 'route' : `route r-${d.route}`} ${$('route').classList.contains('enter') ? 'enter' : ''}`;
   $('route').innerHTML = hold
     ? `<span class="badge">${ROUTE_LABEL[d.route]}</span><span class="rule">Rule ${d.ruleId}</span><p>Approval pending: ${esc(hold.toLowerCase())}.</p>`
     : `<span class="badge">${ROUTE_LABEL[d.route]}</span><span class="rule" title="The routing-policy rule that decided">Rule ${d.ruleId}</span><p>${bars(esc(d.reason), v)}</p>`;

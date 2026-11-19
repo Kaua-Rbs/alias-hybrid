@@ -280,3 +280,21 @@ mark.readable { background: transparent; color: inherit; font-weight: 700; outli
 body:not([data-phase='review']) .only-review { display: none !important; }
 body[data-phase='review'] .only-edit, body[data-phase='review'] .only-idle { display: none !important; }
 @media (max-width: 520px) { .readable-list q { flex-basis: 100%; } }
+
+/* ---------- motion: only where state changes ---------- */
+@keyframes ink { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes press { from { opacity: 0; transform: rotate(-4deg) scale(1.08); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes blink { 50% { opacity: 0; } }
+.alias.ink { animation: ink 180ms var(--ease-out) both; }
+.route.enter { animation: rise 200ms var(--ease-out); }
+.stamp.press { animation: press 240ms var(--ease-out); }
+.answer[aria-busy='true'] > :last-child::after {
+  content: ''; display: inline-block; width: 0.55em; height: 1.05em; margin-left: 2px; vertical-align: -0.15em;
+  background: var(--ink); animation: blink 1s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .alias.ink, .route.enter, .stamp.press { animation: fade 150ms ease-out; }
+  .answer[aria-busy='true'] > :last-child::after { animation: none; opacity: 0.5; }
+}
