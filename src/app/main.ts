@@ -35,6 +35,7 @@ const s = {
   device: 'checking' as Awaited<ReturnType<typeof deviceAvailability>> | 'checking' | 'check-failed',
   running: false,
   answer: '', // the last completed answer, names restored
+  scanSeconds: '',
   lastRun: '', // route, task and preview of the last completed run, to tell a repeat send from a new one
 };
 const deviceReady = () => s.device === 'available';
@@ -136,6 +137,8 @@ function render() {
   const v = buildVault();
   renderSource(v);
   renderReview(v);
+  $('reviewStatus').textContent = `${v.size} identifier${v.size === 1 ? '' : 's'} hidden${
+    s.scanSeconds ? ` · scanned in ${s.scanSeconds} s on this device` : ''}. ${reviewHint()}`;
 }
 
 function renderReview(v: Vault) {
@@ -326,7 +329,8 @@ async function scan() {
     return setStatus(`Scan failed on this device: ${(e as Error).message}`);
   }
   s.phase = 'review';
-  setStatus(`Found ${s.entities.length} identifiers in ${secs(t0)} s, on this device. ${reviewHint()}`);
+  s.scanSeconds = secs(t0);
+  setStatus('');
   render();
   await checkContext();
 }
@@ -429,6 +433,7 @@ async function run() {
   let outcome: 'Completed' | 'Failed' | 'Blocked' = 'Completed';
   const t0 = performance.now();
   let text = '';
+  $('answer').setAttribute('aria-busy', 'true');
   const show = (chunk: string) => {
     text += chunk;
     $('answer').innerHTML = md(text);
@@ -470,6 +475,7 @@ async function run() {
     if (!(e instanceof LeakError)) console.warn('Alias run failed', e);
   }
   $('answerActions').hidden = !s.answer;
+  $('answer').removeAttribute('aria-busy');
   const milliseconds = Math.round(performance.now() - t0);
   s.running = false;
   render();
@@ -495,17 +501,38 @@ $('samples').replaceChildren(
     b.className = 'sample';
     b.innerHTML = `<strong>${esc(sample.label)}</strong><span>${esc(sample.hint)}</span>`;
     b.onclick = () => {
-      $<HTMLTextAreaElement>('input').value = sample.text;
-      s.phase = 'edit';
-      s.locked = false;
-      $<HTMLInputElement>('lock').checked = false;
-      clearAnswer();
-      setStatus('');
-      render();
+      const current = $<HTMLTextAreaElement>('input').value.trim();
+      if (s.phase === 'review' || s.answer || (current && current !== sample.text.trim())) return askReplace(sample);
+      loadSample(sample);
     };
     return b;
   }),
 );
+
+function loadSample(sample: (typeof SAMPLES)[number]) {
+  $('replace').hidden = true;
+  $<HTMLTextAreaElement>('input').value = sample.text;
+  s.phase = 'edit';
+  s.locked = false;
+  $<HTMLInputElement>('lock').checked = false;
+  clearAnswer();
+  setStatus('');
+  render();
+}
+
+/** Inline, not a dialog: replacing a case discards the review and the result, so it asks first. */
+function askReplace(sample: (typeof SAMPLES)[number]) {
+  const box = $('replace');
+  box.innerHTML = `<p>Replace the current case with “${esc(sample.label)}”? Your review${s.answer ? ' and result' : ''} will be lost.</p>
+    <button data-act="replace">Replace case</button> <button class="ghost" data-act="cancel">Keep current case</button>`;
+  box.hidden = false;
+  box.onclick = (e) => {
+    const act = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-act]')?.dataset.act;
+    if (act === 'replace') loadSample(sample);
+    if (act === 'cancel') box.hidden = true;
+  };
+  box.querySelector('button')?.focus();
+}
 
 $('scan').onclick = scan;
 $('edit').onclick = () => {

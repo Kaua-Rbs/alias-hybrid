@@ -28,9 +28,10 @@
           <span class="scope local">Stays on this device</span>
         </div>
         <div class="samples" id="samples"></div>
+        <div id="replace" class="replace" role="alert" hidden></div>
         <label class="field-label only-edit" for="input">Text to scan</label>
         <textarea id="input" class="only-edit" spellcheck="false" placeholder="Paste a report, a witness statement or interview notes…"></textarea>
-        <div id="source" class="doc only-review" aria-live="polite"></div>
+        <div id="source" class="doc only-review"></div>
         <div class="toolbar">
           <button id="scan" class="primary only-edit">Scan for identifiers</button>
           <span class="only-review mask-tools">
@@ -46,6 +47,7 @@
           </span>
         </div>
         <p id="scanHelp" class="status" hidden>Pattern scanning finds details like emails and phone numbers. Names and health details need manual review.</p>
+        <p id="reviewStatus" class="status only-review"></p>
         <p id="scanStatus" class="status" role="status"></p>
       </section>
 
@@ -84,8 +86,8 @@
         <div id="route" class="route" aria-live="polite"></div>
         <button id="run" class="primary run" disabled>Scan a document first</button>
         <p id="ran" class="ran" hidden></p>
-        <div id="answer" class="answer" aria-live="polite"></div>
-        <p id="answerMeta" class="meta"></p>
+        <div id="answer" class="answer"></div>
+        <p id="answerMeta" class="meta" role="status"></p>
         <div class="answer-actions">
           <button id="retry" hidden>Try again</button>
           <span id="answerActions" hidden><button id="copyAnswer">Copy result</button> <button id="downloadAnswer">Download .md</button></span>
