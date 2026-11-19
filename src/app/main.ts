@@ -135,6 +135,7 @@ function render() {
     shownRoute = '';
     shownTokens = new Map();
     $('route').innerHTML = '';
+    delete $('route').dataset.html;
     $<HTMLButtonElement>('run').disabled = true;
     $('run').textContent = s.phase === 'scanning' ? 'Scanning…' : 'Scan a document first';
     return;
@@ -321,9 +322,13 @@ function renderRoute(d: Decision, hold: string | null, preview: string, v: Vault
     $('route').classList.add('enter');
   }
   $('route').className = `${hold ? 'route' : `route r-${d.route}`} ${$('route').classList.contains('enter') ? 'enter' : ''}`;
-  $('route').innerHTML = hold
+  const routeHtml = hold
     ? `<span class="badge">${ROUTE_LABEL[d.route]}</span><span class="rule">Rule ${d.ruleId}</span><p>Approval pending: ${esc(hold.toLowerCase())}.</p>`
     : `<span class="badge">${ROUTE_LABEL[d.route]}</span><span class="rule" title="The routing-policy rule that decided">Rule ${d.ruleId}</span><p>${bars(esc(d.reason), v)}</p>`;
+  if ($('route').dataset.html !== routeHtml) { // #route is a live region: write it only when the decision text changes
+    $('route').dataset.html = routeHtml;
+    $('route').innerHTML = routeHtml;
+  }
   const run = $<HTMLButtonElement>('run');
   const repeat = !s.running && s.lastRun === runKey(d, preview);
   const checkable = hold === CHECK_CONTEXT; // the button runs the check instead of pointing elsewhere
