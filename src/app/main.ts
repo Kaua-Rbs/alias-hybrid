@@ -65,7 +65,7 @@ const maskedQuestion = (v: Vault) => s.task === 'ask' ? mask(questionInput(), v)
 const reviewText = (document: string, question: string) => question ? `Question: ${question}\n\n${document}` : document;
 const openClues = () => (contextResult()?.clues ?? []).filter((c) => !s.generalised.has(c.text) && !s.kept.has(c.text));
 const sendsToCloud = (d: Decision) => d.route === 'masked-cloud' || d.route === 'reduced';
-const suspects = (v: Vault, preview: string) => readableSuspects(preview, v, s.dismissed);
+const suspects = (v: Vault, preview: string) => readableSuspects(preview, v, new Set([...s.dismissed, ...s.excluded]));
 
 function approvalHold(d: Decision, preview: string, v: Vault): string | null {
   if (!sendsToCloud(d)) return null;
