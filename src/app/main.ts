@@ -22,18 +22,21 @@ const s = {
   text: '',
   entities: [] as Entity[],
   excluded: new Set<string>(), // strings the user marked as "not an identifier"
-  context: null as ContextCheck | null,
-  contextBusy: false,
-  contextStale: false,
+  contextReview: null as { text: string; result: ContextCheck | 'checking' | 'failed' } | null,
   generalised: new Map<string, string>(), // clue phrase -> safer phrase, applied to outbound text
   kept: new Set<string>(), // clues the user chose to keep as written
   locked: false,
   task: 'summarise' as Task,
   policy: DEFAULT_POLICY,
-  device: 'unavailable' as Awaited<ReturnType<typeof deviceAvailability>>,
+  device: 'checking' as Awaited<ReturnType<typeof deviceAvailability>> | 'checking',
   running: false,
 };
 const deviceReady = () => s.device === 'available';
+const devicePending = () => !deviceReady() && s.device !== 'unavailable';
+const contextResult = () => {
+  const result = s.contextReview?.result;
+  return typeof result === 'object' ? result : null;
+};
 
 // ---------- derived state ----------
 
@@ -50,10 +53,20 @@ function outbound(v: Vault): string {
   return text;
 }
 
-const openClues = () => (s.context?.clues ?? []).filter((c) => !s.generalised.has(c.text) && !s.kept.has(c.text));
+const questionInput = () => $<HTMLInputElement>('question').value.trim();
+const maskedQuestion = (v: Vault) => s.task === 'ask' ? mask(questionInput(), v) : '';
+const reviewText = (document: string, question: string) => question ? `Question: ${question}\n\n${document}` : document;
+const openClues = () => (contextResult()?.clues ?? []).filter((c) => !s.generalised.has(c.text) && !s.kept.has(c.text));
+const sendsToCloud = (d: Decision) => d.route === 'masked-cloud' || d.route === 'reduced';
 
-/** A clue that still blocks the cloud. After any change, a high-risk verdict holds until the device re-checks. */
-const blockingClue = () => openClues()[0]?.text ?? (s.contextStale ? s.context?.clues[0]?.text : undefined);
+function approvalHold(d: Decision, preview: string): string | null {
+  if (!sendsToCloud(d)) return null;
+  if (devicePending()) return 'Wait for the on-device model';
+  if (!deviceReady()) return null;
+  if (s.contextReview?.result === 'checking') return 'Checking context…';
+  if (s.contextReview?.text !== preview) return 'Check context before sending';
+  return s.contextReview.result === 'failed' ? 'Context check failed' : null;
+}
 
 function decision(v: Vault, masked: string): Decision {
   const types = new Set(s.entities.filter((e) => !s.excluded.has(e.text)).map((e) => e.type));
@@ -66,8 +79,8 @@ function decision(v: Vault, masked: string): Decision {
       entityTypes: [...types],
       maskedCount: v.size,
       tokens: estimateTokens(masked),
-      contextRisk: s.context?.risk ?? 'unknown',
-      openClue: blockingClue(),
+      contextRisk: contextResult()?.risk ?? 'unknown',
+      openClue: openClues()[0]?.text,
     },
     s.policy,
   );
@@ -76,6 +89,7 @@ function decision(v: Vault, masked: string): Decision {
 // ---------- rendering ----------
 
 const DEVICE_LABEL = {
+  checking: ['warn', 'Checking on-device model…'],
   available: ['ok', 'On-device model ready'],
   downloadable: ['warn', 'On-device model not downloaded'],
   downloading: ['warn', 'Downloading on-device model…'],
@@ -97,7 +111,9 @@ function render() {
   $('device').title = s.device === 'unavailable' ? 'Use Chrome on desktop with the on-device model (Gemini Nano) enabled.' : '';
   $('prepare').hidden = s.device !== 'downloadable';
   $('policyInfo').textContent = `Policy “${s.policy.pack}” (Remote Config) · context risk → ${s.policy.contextRisk}`;
-  $('scan').toggleAttribute('disabled', s.phase === 'scanning');
+  $('scan').toggleAttribute('disabled', s.phase === 'scanning' || devicePending());
+  $('scan').textContent = devicePending() ? 'Waiting for the on-device model…' : 'Scan for identifiers';
+  for (const sample of $('samples').querySelectorAll('button')) sample.disabled = s.phase === 'scanning';
   $('scanHelp').hidden = s.phase !== 'edit' || s.device !== 'unavailable';
   renderTasks();
 
@@ -108,12 +124,18 @@ function render() {
     return;
   }
   const v = buildVault();
-  const masked = outbound(v);
-  const d = decision(v, masked);
   renderSource(v);
-  renderOutbound(v, masked, d);
-  renderContext();
-  renderRoute(d);
+  renderReview(v);
+}
+
+function renderReview(v: Vault) {
+  const document = outbound(v);
+  const preview = reviewText(document, maskedQuestion(v));
+  const d = decision(v, preview);
+  const hold = approvalHold(d, preview);
+  renderOutbound(v, preview, d, hold);
+  renderContext(document, preview);
+  renderRoute(d, hold);
 }
 
 function renderTasks() {
@@ -157,35 +179,43 @@ function renderSource(v: Vault) {
   box.append(s.text.slice(last));
 }
 
-function renderOutbound(v: Vault, masked: string, d: Decision) {
-  const sends = d.route === 'masked-cloud' || d.route === 'reduced';
-  $('outScope').textContent = sends ? 'Masked text only' : 'Nothing is sent';
-  $('outScope').className = `scope ${sends ? 'cloud' : 'local'}`;
+function renderOutbound(v: Vault, masked: string, d: Decision, hold: string | null) {
+  const sends = sendsToCloud(d);
+  $('outScope').textContent = hold ? 'Review pending' : sends ? 'Cloud preview' : 'Nothing is sent';
+  $('outScope').className = `scope ${sends && !hold ? 'cloud' : 'local'}`;
   $('outSummary').innerHTML = `<strong>${v.size}</strong> identifier${v.size === 1 ? '' : 's'} held on this device · about ${estimateTokens(masked)} tokens of masked text${
-    sends ? ' would be sent for this task.' : '. <strong>For this task, nothing leaves the device.</strong>'
+    hold ? ' in the preview.' : sends ? ' would be sent for this task.' : '. <strong>For this task, nothing leaves the device.</strong>'
   }`;
   let html = esc(masked);
-  for (const c of openClues()) html = html.split(esc(c.text)).join(`<mark class="clue">${esc(c.text)}</mark>`);
+  if (s.contextReview?.text === masked) {
+    for (const c of openClues()) html = html.split(esc(c.text)).join(`<mark class="clue">${esc(c.text)}</mark>`);
+  }
   html = html.replace(/\[\[([A-Z_]+)_\d+\]\]/g, (m, type: string) => `<span class="alias t-${type}">${m}</span>`);
   $('outbound').innerHTML = html;
   $('outbound').classList.toggle('dim', !sends);
 }
 
-function renderContext() {
+function renderContext(documentText: string, preview: string) {
   const box = $('context');
   if (!deviceReady()) {
     box.innerHTML = '<p class="risk r-unknown">Context check needs the on-device model. Read the masked text yourself: could a coworker still tell who this is?</p>';
     return;
   }
-  if (s.contextBusy || !s.context) {
+  if (s.contextReview?.result === 'checking') {
     box.innerHTML = '<p class="risk r-unknown">Checking on this device whether context still points to someone…</p>';
     return;
   }
-  const { risk, clues } = s.context;
-  const label = { low: 'Low', medium: 'Medium', high: 'High' }[risk];
-  box.innerHTML = `<p class="risk r-${risk}"><strong>${label} re-identification risk from context.</strong> ${
-    clues.length ? 'Names are hidden, but these phrases can still point to a person:' : 'No identifying context found.'
-  }${s.contextStale ? ' <button class="link" data-act="recheck">Masking changed: check again</button>' : ''}</p>`;
+  const result = contextResult();
+  const current = s.contextReview?.text === preview;
+  const clues = current ? result?.clues ?? [] : [];
+  if (!current || !result) {
+    box.innerHTML = `<p class="risk r-unknown">${current ? 'The context check failed.' : 'Check the current preview for details that could identify someone.'} <button class="link" data-act="recheck">${current ? 'Retry context check' : 'Check context'}</button></p>`;
+  } else {
+    const label = { low: 'Low', medium: 'Medium', high: 'High' }[result.risk];
+    box.innerHTML = `<p class="risk r-${result.risk}"><strong>${label} re-identification risk from context.</strong> ${
+      clues.length ? 'These phrases can still point to a person:' : ''
+    }</p>`;
+  }
   const list = document.createElement('ul');
   list.className = 'clues';
   const item = (html: string, clue: string, actionsHtml: string) => {
@@ -202,7 +232,9 @@ function renderContext() {
     item(
       `<q>${esc(c.text)}</q> <span class="kind">${c.kind}${c.why ? ` · ${esc(c.why)}` : ''}</span>`,
       c.text,
-      s.kept.has(c.text)
+      !documentText.includes(c.text)
+        ? 'Edit the question to change this detail.'
+        : s.kept.has(c.text)
         ? 'Kept as written <button class="link" data-act="undo">Undo</button>'
         : [...s.generalised.values()].some((to) => to.includes(c.text)) // already a rewrite: no rewrite chains
           ? '<button class="ghost" data-act="keep">Keep</button>'
@@ -215,18 +247,20 @@ function renderContext() {
   if (list.children.length) box.append(list);
 }
 
-function renderRoute(d: Decision) {
-  $('route').className = `route r-${d.route}`;
-  $('route').innerHTML = `<div class="route-head"><span class="badge">${ROUTE_LABEL[d.route]}</span><span class="rule" title="Policy rule that decided">${d.ruleId}</span></div><p>${esc(d.reason)}</p>`;
+function renderRoute(d: Decision, hold: string | null) {
+  $('route').className = hold ? 'route' : `route r-${d.route}`;
+  $('route').innerHTML = hold
+    ? '<div class="route-head"><span class="badge">Cloud approval pending</span></div>'
+    : `<div class="route-head"><span class="badge">${ROUTE_LABEL[d.route]}</span><span class="rule" title="Policy rule that decided">${d.ruleId}</span></div><p>${esc(d.reason)}</p>`;
   const run = $<HTMLButtonElement>('run');
-  run.disabled = s.running || d.route === 'refuse';
+  run.disabled = s.running || d.route === 'refuse' || hold !== null;
   run.textContent = s.running
     ? 'Running…'
-    : d.route === 'refuse'
+    : hold ?? (d.route === 'refuse'
       ? 'Cannot run'
       : d.route === 'local'
         ? 'Run on this device'
-        : 'Approve and send masked text';
+        : 'Approve and send masked text');
 }
 
 /** Minimal, escaped Markdown for model answers: headings, bullets, bold. */
@@ -254,9 +288,10 @@ function reviewHint() {
 }
 
 async function scan() {
+  if (devicePending() || s.phase === 'scanning') return;
   s.text = $<HTMLTextAreaElement>('input').value.trim();
   if (!s.text) return setStatus('Paste a document or pick a sample first.');
-  Object.assign(s, { phase: 'scanning', context: null, contextStale: false });
+  Object.assign(s, { phase: 'scanning', contextReview: null });
   s.excluded.clear();
   s.generalised.clear();
   s.kept.clear();
@@ -278,23 +313,24 @@ async function scan() {
 }
 
 async function checkContext() {
-  if (!deviceReady()) return;
-  s.contextBusy = true;
+  if (!deviceReady() || s.phase !== 'review') return;
+  const v = buildVault();
+  const preview = reviewText(outbound(v), maskedQuestion(v));
+  const review: NonNullable<typeof s.contextReview> = { text: preview, result: 'checking' };
+  s.contextReview = review;
   render();
-  const masked = outbound(buildVault());
   try {
-    s.context = parseContext((await contextChecker.generateContent(contextPrompt(masked))).response.text(), masked);
+    review.result = parseContext((await contextChecker.generateContent(contextPrompt(preview))).response.text(), preview) ?? 'failed';
   } catch {
-    s.context = { risk: 'medium', clues: [] }; // the check failed: never claim the text is safe
+    review.result = 'failed';
   }
-  s.contextBusy = false;
-  s.contextStale = false;
-  render();
+  if (s.contextReview === review && s.phase === 'review') render();
 }
 
 const normalise = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 async function generalise(clue: string) {
+  const review = s.contextReview;
   const prompt = `A phrase in a workplace report can identify a person from context. Rewrite it so it fits many people:
 drop what makes it unique (only, first, new), exact shifts, exact dates and times, specific sites or teams.
 Keep any [[...]] tokens exactly as they are. Reply with the rewritten phrase only.
@@ -308,11 +344,13 @@ Examples:
 Phrase: "${clue}"`;
   try {
     const raw = (await localTask.generateContent(prompt)).response.text().trim().split('\n')[0] ?? '';
+    if (s.contextReview !== review || s.phase !== 'review') return;
     const out = raw.replace(/^.*->\s*/, '').replace(/^["“'*]+|["”'*.]+$/g, '').trim();
     if (!out || normalise(out).includes(normalise(clue)) || normalise(clue) === normalise(out))
       setStatus(`The device could not make “${clue}” less specific. Edit the text, or keep the case on this device.`);
     else s.generalised.set(clue, out);
   } catch (e) {
+    if (s.contextReview !== review || s.phase !== 'review') return;
     setStatus(`Could not generalise on this device: ${(e as Error).message}`);
   }
   await checkContext(); // the device confirms the new text before the route may change
@@ -324,11 +362,14 @@ function clearAnswer() {
 }
 
 async function run() {
+  if (s.phase !== 'review' || s.running) return;
   const v = buildVault();
   const masked = outbound(v);
-  const d = decision(v, masked);
-  if (d.route === 'refuse') return;
-  const question = $<HTMLInputElement>('question').value.trim();
+  const question = questionInput();
+  const cloudQuestion = maskedQuestion(v);
+  const preview = reviewText(masked, cloudQuestion);
+  const d = decision(v, preview);
+  if (d.route === 'refuse' || approvalHold(d, preview)) return;
   if (s.task === 'ask' && !question) return setStatus('Type your question first.');
   s.running = true;
   clearAnswer();
@@ -346,7 +387,7 @@ async function run() {
       const source = (await response).inferenceSource;
       $('answerMeta').textContent = `${source === 'on_device' ? 'Ran on this device' : `Ran: ${source}`} · ${secs(t0)} s · nothing was sent.`;
     } else {
-      const gen = askCloud(taskPrompt(s.task, masked, mask(question, v)), v, { isAllowed: (e) => s.excluded.has(e.text) });
+      const gen = askCloud(taskPrompt(s.task, masked, cloudQuestion), v, { isAllowed: (e) => s.excluded.has(e.text) });
       let r = await gen.next();
       for (; !r.done; r = await gen.next()) show(r.value);
       const { inferenceSource, unknownAliases } = r.value;
@@ -391,6 +432,9 @@ $('edit').onclick = () => {
   render();
 };
 $('run').onclick = run;
+$('question').oninput = () => {
+  if (s.phase === 'review') renderReview(buildVault());
+};
 $<HTMLInputElement>('lock').onchange = (e) => {
   s.locked = (e.target as HTMLInputElement).checked;
   render();
@@ -401,7 +445,6 @@ function toggleChip(target: EventTarget | null) {
   if (!text) return;
   if (s.excluded.has(text)) s.excluded.delete(text);
   else s.excluded.add(text);
-  if (s.context) s.contextStale = true;
   render();
 }
 $('source').onclick = (e) => toggleChip(e.target);
@@ -418,7 +461,6 @@ $('maskSel').onclick = () => {
   if (sel.length < 2 || !s.text.includes(sel)) return setStatus('Select the missed text in the document first.');
   s.excluded.delete(sel);
   s.entities.push({ text: sel, type: $<HTMLSelectElement>('maskType').value as EntityType });
-  if (s.context) s.contextStale = true;
   window.getSelection()?.removeAllRanges();
   render();
 };
@@ -443,14 +485,14 @@ $('context').onclick = (e) => {
 };
 
 $('prepare').onclick = async () => {
-  $<HTMLButtonElement>('prepare').disabled = true;
+  s.device = 'downloading';
+  render();
   try {
     await detector.initializeDeviceModel((p) => ($('device').textContent = `Downloading on-device model… ${Math.round(p * 100)}%`));
   } catch (e) {
     setStatus(`Download failed: ${(e as Error).message}`);
   }
-  s.device = await deviceAvailability();
-  render();
+  await refreshDevice();
 };
 
 addEventListener('online', render);
@@ -459,8 +501,11 @@ watchPolicy((policy) => {
   s.policy = policy;
   render();
 });
-deviceAvailability().then((d) => {
-  s.device = d;
-  render();
-});
+async function refreshDevice() {
+  const previous = s.device;
+  s.device = await deviceAvailability();
+  if (s.device !== previous) render();
+  if (s.device === 'downloading') setTimeout(refreshDevice, 2000);
+}
+void refreshDevice();
 render();

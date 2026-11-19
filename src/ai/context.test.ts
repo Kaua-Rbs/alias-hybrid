@@ -12,8 +12,11 @@ it('keeps verbatim clues and drops invented ones', () => {
   expect(parseContext(json, masked)).toEqual({ risk: 'high', clues: [{ text: 'the only forklift driver on nights', kind: 'role', why: 'unique' }] });
 });
 
-it('never reports low risk from a bad or contradictory answer', () => {
-  expect(parseContext('nope', masked).risk).toBe('medium');
-  expect(parseContext('{"risk":"low","clues":[{"text":"on nights","kind":"schedule","why":""}]}', masked).risk).toBe('medium');
-  expect(parseContext('{"risk":"low","clues":[]}', masked).risk).toBe('low');
+it('distinguishes a failed context check from a low-risk finding', () => {
+  expect(parseContext('nope', masked)).toBeNull();
+  expect(parseContext('{"risk":"low"}', masked)).toBeNull();
+  expect(parseContext('{"risk":"high","clues":[]}', masked)).toBeNull();
+  expect(parseContext('{"risk":"low","clues":[{"text":"invented","kind":"role","why":""}]}', masked)).toBeNull();
+  expect(parseContext('{"risk":"low","clues":[{"text":"on nights","kind":"schedule","why":""}]}', masked)?.risk).toBe('medium');
+  expect(parseContext('{"risk":"low","clues":[]}', masked)?.risk).toBe('low');
 });

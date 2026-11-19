@@ -61,17 +61,19 @@ ${masked}
 """`;
 
 /** Parses the model's answer. Untrusted: clues that are not verbatim in the text are dropped; risk is never lowered by a bad answer. */
-export function parseContext(json: string, masked: string): ContextCheck {
+export function parseContext(json: string, masked: string): ContextCheck | null {
   let raw: any;
   try {
     raw = JSON.parse(json);
   } catch {
-    return { risk: 'medium', clues: [] }; // unreadable answer: do not claim the text is safe
+    return null;
   }
-  const clues: Clue[] = (Array.isArray(raw?.clues) ? raw.clues : [])
-    .filter((c: any) => typeof c?.text === 'string' && CLUE_KINDS.includes(c.kind) && masked.includes(c.text.trim()))
+  if (!['low', 'medium', 'high'].includes(raw?.risk) || !Array.isArray(raw?.clues)) return null;
+  const clues: Clue[] = raw.clues
+    .filter((c: any) => typeof c?.text === 'string' && c.text.trim() && CLUE_KINDS.includes(c.kind) && masked.includes(c.text.trim()))
     .map((c: any) => ({ text: c.text.trim(), kind: c.kind, why: typeof c.why === 'string' ? c.why : '' }));
-  const risk: Risk = ['low', 'medium', 'high'].includes(raw?.risk) ? raw.risk : 'medium';
+  const risk: Risk = raw.risk;
+  if (!clues.length && (raw.clues.length || risk === 'high')) return null;
   // A clue the model itself listed means the text is not "low" risk, whatever label it chose.
   return { risk: risk === 'low' && clues.length ? 'medium' : risk, clues };
 }
