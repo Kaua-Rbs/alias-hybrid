@@ -506,7 +506,14 @@ async function run() {
       ran('device', source === 'on_device' ? 'Ran on this device' : `Ran: ${source}`);
       $('answerMeta').textContent = `${secs(t0)} s · nothing was sent.`;
     } else {
-      const gen = askCloud(input, v, { isAllowed: (e) => s.excluded.has(e.text) });
+      const gen = askCloud(input, v, {
+        isAllowed: (e) => s.excluded.has(e.text),
+        onRetry: (n, of) => {
+          text = ''; // the partial answer is discarded: the retry starts the answer over
+          $('answer').innerHTML = '';
+          $('answerMeta').textContent = `The cloud model is busy, retrying (${n} of ${of})…`;
+        },
+      });
       let r = await gen.next();
       for (; !r.done; r = await gen.next()) show(r.value);
       const { inferenceSource, unknownAliases } = r.value;
