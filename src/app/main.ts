@@ -151,7 +151,7 @@ function renderReview(v: Vault) {
   const hold = approvalHold(d, preview, v);
   renderOutbound(v, preview, d, hold);
   renderContext(document, preview, v);
-  renderRoute(d, hold, preview);
+  renderRoute(d, hold, preview, v);
 }
 
 function mountTasks() {
@@ -302,11 +302,11 @@ function renderContext(documentText: string, preview: string, v: Vault) {
 
 const runKey = (d: Decision, preview: string) => `${d.route}\n${s.task}\n${preview}`;
 
-function renderRoute(d: Decision, hold: string | null, preview: string) {
+function renderRoute(d: Decision, hold: string | null, preview: string, v: Vault) {
   $('route').className = hold ? 'route' : `route r-${d.route}`;
   $('route').innerHTML = hold
     ? `<span class="badge">${ROUTE_LABEL[d.route]}</span><span class="rule">Rule ${d.ruleId}</span><p>Approval pending: ${esc(hold.toLowerCase())}.</p>`
-    : `<span class="badge">${ROUTE_LABEL[d.route]}</span><span class="rule" title="The routing-policy rule that decided">Rule ${d.ruleId}</span><p>${esc(d.reason)}</p>`;
+    : `<span class="badge">${ROUTE_LABEL[d.route]}</span><span class="rule" title="The routing-policy rule that decided">Rule ${d.ruleId}</span><p>${bars(esc(d.reason), v)}</p>`;
   const run = $<HTMLButtonElement>('run');
   const repeat = !s.running && s.lastRun === runKey(d, preview);
   const checkable = hold === CHECK_CONTEXT; // the button runs the check instead of pointing elsewhere
