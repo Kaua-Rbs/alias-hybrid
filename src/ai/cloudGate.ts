@@ -9,13 +9,13 @@ Personal identifiers were replaced with placeholder tokens such as [[PERSON_1]] 
 Treat each token as the name it stands for. Copy tokens exactly, brackets included, whenever you refer to them.
 Never invent new tokens, never guess who or what a token is, and never ask for the real values.`;
 
-export const CLOUD_ATTEMPTS = 3;
+const CLOUD_ATTEMPTS = 3;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /**
  * Rate-limit and overload errors, before or during the stream. An overloaded model can also cut a stream
  * short with a plain JSON error the SDK cannot parse (status 200, code parse-failed).
  */
-export const retryable = (e: unknown) =>
+const retryable = (e: unknown) =>
   (e as any)?.code === 'parse-failed' || [429, 500, 503].includes((e as any)?.customErrorData?.status);
 
 /** One earlier turn of the conversation, already masked. */
