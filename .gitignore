@@ -24,3 +24,15 @@ coverage/
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Internal development documents: kept locally, never published
+CLAUDE.md
+HANDOFF.md
+JURY_REVIEW.md
+BLUEPRINT.md
+DECISIONS.md
+PRODUCT.md
+DESIGN.md
+.impeccable/
+docs/demo-script.md
+docs/submission.md
