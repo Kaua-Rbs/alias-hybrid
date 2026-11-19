@@ -28,6 +28,7 @@
           <span class="scope local">Stays on this device</span>
         </div>
         <div class="samples" id="samples"></div>
+        <label class="field-label only-edit" for="input">Text to scan</label>
         <textarea id="input" class="only-edit" spellcheck="false" placeholder="Paste a report, a witness statement or interview notes…"></textarea>
         <div id="source" class="doc only-review" aria-live="polite"></div>
         <div class="toolbar">
@@ -74,8 +75,11 @@
           <h2 id="h-result"><span class="step">3</span> Result</h2>
           <span class="scope local">Names restored on this device</span>
         </div>
-        <div class="tasks" id="tasks" role="radiogroup" aria-label="Task"></div>
-        <input id="question" class="question" placeholder="Your question about the case…" hidden />
+        <fieldset class="task-picker"><legend class="field-label">Task</legend><div class="tasks" id="tasks"></div></fieldset>
+        <div id="questionField" hidden>
+          <label class="field-label" for="question">Question about the case</label>
+          <input id="question" class="question" />
+        </div>
         <div id="route" class="route" aria-live="polite"></div>
         <button id="run" class="primary run" disabled>Scan a document first</button>
         <div id="answer" class="answer" aria-live="polite"></div>

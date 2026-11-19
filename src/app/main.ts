@@ -117,7 +117,6 @@ function render() {
   $('scan').textContent = devicePending() && s.device !== 'check-failed' ? 'Waiting for the on-device model…' : 'Scan for identifiers';
   for (const sample of $('samples').querySelectorAll('button')) sample.disabled = s.phase === 'scanning';
   $('scanHelp').hidden = s.phase !== 'edit' || s.device !== 'unavailable';
-  renderTasks();
 
   if (s.phase !== 'review') {
     $('route').innerHTML = '';
@@ -140,20 +139,22 @@ function renderReview(v: Vault) {
   renderRoute(d, hold);
 }
 
-function renderTasks() {
+function mountTasks() {
   $('tasks').replaceChildren(
     ...TASKS.map((t) => {
-      const b = document.createElement('button');
-      b.textContent = TASK_LABELS[t];
-      b.className = `task${t === s.task ? ' on' : ''}`;
-      b.setAttribute('role', 'radio');
-      b.setAttribute('aria-checked', String(t === s.task));
-      b.onclick = () => {
+      const label = document.createElement('label');
+      label.className = 'task';
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'task';
+      input.checked = t === s.task;
+      input.onchange = () => {
         s.task = t;
-        $('question').hidden = t !== 'ask';
+        $('questionField').hidden = t !== 'ask';
         render();
       };
-      return b;
+      label.append(input, TASK_LABELS[t]);
+      return label;
     }),
   );
 }
@@ -163,7 +164,9 @@ function renderSource(v: Vault) {
   const alias = new Map(v.entries());
   const re = wholeWordRegex([...alias.keys(), ...s.excluded]);
   const box = $('source');
+  const active = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('#source .chip');
   box.replaceChildren();
+  let focus: HTMLElement | undefined;
   let last = 0;
   for (const m of re ? s.text.matchAll(re) : []) {
     box.append(s.text.slice(last, m.index));
@@ -172,13 +175,17 @@ function renderSource(v: Vault) {
     chip.className = a ? `chip t-${a.slice(2, a.lastIndexOf('_'))}` : 'chip off';
     chip.textContent = m[0];
     chip.dataset.text = m[0];
+    chip.dataset.offset = String(m.index);
+    if (active?.dataset.offset === chip.dataset.offset) focus = chip;
     chip.title = a ? `Hidden as ${a}. Click if this is not an identifier.` : 'Not hidden. Click to hide it again.';
     chip.tabIndex = 0;
     chip.setAttribute('role', 'button');
+    chip.setAttribute('aria-pressed', String(Boolean(a)));
     box.append(chip);
     last = m.index + m[0].length;
   }
   box.append(s.text.slice(last));
+  focus?.focus({ preventScroll: true });
 }
 
 function renderOutbound(v: Vault, masked: string, d: Decision, hold: string | null) {
@@ -408,6 +415,8 @@ async function run() {
 }
 
 // ---------- wiring ----------
+
+mountTasks();
 
 $('samples').replaceChildren(
   ...SAMPLES.map((sample) => {

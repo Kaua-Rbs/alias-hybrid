@@ -164,8 +164,12 @@ mark.clue { background: var(--clue); color: inherit; border-radius: 3px; padding
 .kind { color: var(--muted); font-size: 12px; }
 .clue-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
 
-.tasks { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-.task.on { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.field-label { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; }
+.task-picker { border: 0; padding: 0; margin: 0 0 10px; min-width: 0; }
+.tasks { display: flex; gap: 6px; flex-wrap: wrap; }
+.task { display: flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; cursor: pointer; }
+.task:has(:checked) { background: var(--cloud-bg); border-color: var(--accent); }
+.task input { accent-color: var(--accent); margin: 0; }
 .question { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); margin-bottom: 10px; }
 .route { border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--line); }
 .route:empty { display: none; }
