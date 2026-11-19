@@ -40,21 +40,24 @@ export const CONTEXT_SCHEMA = {
 export const contextPrompt = (masked: string) => `Names in this workplace document were replaced with tokens like [[PERSON_1]].
 Imagine a coworker at the same workplace reads it. Could they still tell who a token is, from context alone?
 
-List each phrase that narrows a token down to one or very few real people, copied exactly from the text:
+List each phrase that narrows a token down to one or very few real people. Copy the shortest phrase that does the narrowing, exactly as written, at most 8 words:
 - role: a rare job title or position ("the only forklift driver", "the new payroll lead")
 - schedule: a specific shift, rota or working pattern ("night shift", "works Saturdays")
 - location: a specific site, team, floor or desk
 - date: a date tied to something only that person did ("joined in March", "off sick since 10 March")
 - demographic: age, gender, pregnancy, nationality, disability when it narrows the group
-- event: an incident only that person was part of
+- event: something outside this report that coworkers know only that person went through ("the forklift accident last year")
 
-Ignore generic phrases that fit many people ("an employee", "the team", "last week").
+Do not list:
+- what people did, said or were asked in the events being reported: that is the case itself, not a clue;
+- generic phrases that fit many people ("an employee", "the team", "last week");
+- whole sentences.
 risk: "high" if a coworker could probably identify someone, "medium" if they could narrow it to a few people, "low" otherwise.
 
 Example document:
-"[[PERSON_1]], the only woman on the night loading crew, reported [[PERSON_2]] two days after her return from maternity leave."
+"[[PERSON_1]], the only woman on the night loading crew, reported [[PERSON_2]] two days after her return from maternity leave. She says [[PERSON_2]] shouted at her in the canteen."
 Example answer:
-{"risk":"high","clues":[{"text":"the only woman on the night loading crew","kind":"demographic","why":"one person matches"},{"text":"two days after her return from maternity leave","kind":"date","why":"ties the report to a known absence"}]}
+{"risk":"high","clues":[{"text":"the only woman on the night loading crew","kind":"demographic","why":"one person matches"},{"text":"after her return from maternity leave","kind":"date","why":"ties the report to a known absence"}]}
 
 Document:
 """
