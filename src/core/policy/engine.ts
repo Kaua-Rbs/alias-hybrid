@@ -15,7 +15,7 @@ export const RULES: Rule[] = [
       ? 'This document must stay on this device, but this browser has no on-device model.'
       : 'You are offline and this browser has no on-device model, so nothing can run.' },
   { id: 'R1', route: 'reduced', when: (c) => !c.deviceAvailable,
-    reason: () => 'This browser has no on-device model. Pattern-based masking only: review before sending.' },
+    reason: () => 'Pattern scan only. Review the preview for names, health details and other missed identifiers before sending.' },
   { id: 'R2', route: 'local', when: (c) => !c.online,
     reason: () => 'You are offline. Answered on device.' },
   { id: 'R3', route: 'local', when: (c, p) => blocked(c, p).length > 0,

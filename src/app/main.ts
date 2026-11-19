@@ -98,6 +98,7 @@ function render() {
   $('prepare').hidden = s.device !== 'downloadable';
   $('policyInfo').textContent = `Policy “${s.policy.pack}” (Remote Config) · context risk → ${s.policy.contextRisk}`;
   $('scan').toggleAttribute('disabled', s.phase === 'scanning');
+  $('scanHelp').hidden = s.phase !== 'edit' || s.device !== 'unavailable';
   renderTasks();
 
   if (s.phase !== 'review') {
@@ -248,7 +249,7 @@ const setStatus = (msg: string) => ($('scanStatus').textContent = msg);
 
 function reviewHint() {
   if (!deviceReady())
-    return 'No on-device model here: only emails, phone numbers and similar patterns were found. Names were NOT detected: select and hide every name yourself.';
+    return 'Pattern scan only. Select and hide names, health details and other identifiers you find.';
   return 'Check the highlights. Click one if it is not an identifier. Select anything that was missed and press “Hide selected text”.';
 }
 
