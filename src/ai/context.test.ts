@@ -20,3 +20,16 @@ it('distinguishes a failed context check from a low-risk finding', () => {
   expect(parseContext('{"risk":"low","clues":[{"text":"on nights","kind":"schedule","why":""}]}', masked)?.risk).toBe('medium');
   expect(parseContext('{"risk":"low","clues":[]}', masked)?.risk).toBe('low');
 });
+
+it('drops clues that are only a date or an already-masked token', () => {
+  const text = 'Since January [[PERSON_1]] worked on [[ADDRESS_2]], the only forklift driver, in March.';
+  const json = JSON.stringify({ risk: 'high', clues: [
+    { text: 'Since January', kind: 'date', why: '' },
+    { text: 'in March.', kind: 'date', why: '' },
+    { text: 'on [[ADDRESS_2]]', kind: 'location', why: '' },
+    { text: 'the only forklift driver', kind: 'role', why: 'unique' },
+  ] });
+  expect(parseContext(json, text)?.clues.map((c) => c.text)).toEqual(['the only forklift driver']);
+  const onlyEmpty = JSON.stringify({ risk: 'high', clues: [{ text: 'Since January', kind: 'date', why: '' }] });
+  expect(parseContext(onlyEmpty, text)).toEqual({ risk: 'high', clues: [] }); // risk is never lowered
+});

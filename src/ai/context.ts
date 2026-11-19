@@ -1,4 +1,5 @@
 /** Re-identification by context: names are hidden, but can a coworker still tell who this is? Runs on device. */
+import { isDateOrAmount } from './detector';
 
 export const CLUE_KINDS = ['role', 'schedule', 'location', 'date', 'demographic', 'event'] as const;
 export type ClueKind = (typeof CLUE_KINDS)[number];
@@ -60,7 +61,13 @@ Document:
 ${masked}
 """`;
 
-/** Parses the model's answer. Untrusted: clues that are not verbatim in the text are dropped; risk is never lowered by a bad answer. */
+const FILLER = new Set(['a', 'an', 'the', 'at', 'on', 'in', 'of', 'for', 'to', 'by', 'from', 'with', 'since', 'and', 'his', 'her', 'their']);
+/** A clue that is only a date, or only already-masked tokens plus filler words ("on [[ADDRESS_2]]"), narrows nothing new. */
+export const isEmptyClue = (text: string) =>
+  isDateOrAmount(text) ||
+  text.replace(/\[\[[A-Z_]+_\d+\]\]/g, ' ').toLowerCase().split(/[^\p{L}\p{N}]+/u).every((w) => !w || FILLER.has(w));
+
+/** Parses the model's answer. Untrusted: clues that are not verbatim in the text, or say nothing new, are dropped; risk is never lowered by a bad answer. */
 export function parseContext(json: string, masked: string): ContextCheck | null {
   let raw: any;
   try {
@@ -69,11 +76,12 @@ export function parseContext(json: string, masked: string): ContextCheck | null 
     return null;
   }
   if (!['low', 'medium', 'high'].includes(raw?.risk) || !Array.isArray(raw?.clues)) return null;
-  const clues: Clue[] = raw.clues
+  const valid: Clue[] = raw.clues
     .filter((c: any) => typeof c?.text === 'string' && c.text.trim() && CLUE_KINDS.includes(c.kind) && masked.includes(c.text.trim()))
     .map((c: any) => ({ text: c.text.trim(), kind: c.kind, why: typeof c.why === 'string' ? c.why : '' }));
+  const clues = valid.filter((c) => !isEmptyClue(c.text));
   const risk: Risk = raw.risk;
-  if (!clues.length && (raw.clues.length || risk === 'high')) return null;
+  if (!valid.length && (raw.clues.length || risk === 'high')) return null;
   // A clue the model itself listed means the text is not "low" risk, whatever label it chose.
   return { risk: risk === 'low' && clues.length ? 'medium' : risk, clues };
 }

@@ -44,9 +44,18 @@ Document:
 ${text}
 """`;
 
+const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const DAY = '(?:mon|tues|wednes|thurs|fri|satur|sun)day';
+/** Dates, times and amounts only ("10 March", "2am", "£400"). The prompt asks the model to skip these; it still lists some as ADDRESS. */
+const NOT_AN_IDENTIFIER = new RegExp(
+  `^(?:(?:on|at|in|around|about|since|from|until|by)\\s+)*(?:${DAY}\\s*,?\\s*)?(?:\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH}|${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?|${MONTH}|${DAY}|\\d{1,2}(?:[:.]\\d{2})?\\s*(?:am|pm)|\\d{1,2}[:.]\\d{2}|[£$€]\\s*\\d[\\d,.]*)(?:\\s*,?\\s*\\d{4})?$`,
+  'i',
+);
+export const isDateOrAmount = (text: string) => NOT_AN_IDENTIFIER.test(text.trim().replace(/[.,;:!?]+$/, ''));
+
 /**
  * Parses the model's answer. Untrusted: drops anything malformed, of an unknown type,
- * or not present verbatim in the source (a hallucinated entity would mask nothing).
+ * not present verbatim in the source (a hallucinated entity would mask nothing), or a non-person entity that is only a date, time or amount.
  */
 export function parseEntities(json: string, source: string): Entity[] {
   let raw: any;
@@ -59,7 +68,7 @@ export function parseEntities(json: string, source: string): Entity[] {
   return raw.entities
     .filter((e: any) => typeof e?.text === 'string' && ENTITY_TYPES.includes(e.type))
     .map((e: any) => ({ text: e.text.trim(), type: e.type as EntityType }))
-    .filter((e: Entity) => e.text.length > 1 && source.includes(e.text));
+    .filter((e: Entity) => e.text.length > 1 && source.includes(e.text) && (e.type === 'PERSON' || !isDateOrAmount(e.text))); // "June" may be a name
 }
 
 /**
