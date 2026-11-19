@@ -22,7 +22,7 @@ describe('policy', () => {
     expect(rule({ task: 'summarise' })).toMatchObject({ ruleId: 'R8' }); // off by default
     expect(rule({ tokens: 99999 })).toMatchObject({ ruleId: 'R7', route: 'refuse' });
     expect(rule({ locked: true, tokens: 7000 })).toMatchObject({ ruleId: 'R4', route: 'refuse' }); // too long for the device
-    expect(rule({}).reason).toContain('3 identifier(s) masked');
+    expect(rule({}).reason).toContain('3 identifiers masked');
   });
   it('parses Remote Config defensively', () => {
     expect(parsePolicy('{{{')).toEqual(DEFAULT_POLICY);

@@ -9,7 +9,7 @@
   <body data-phase="edit">
     <header class="top">
       <div class="brand">
-        <span class="logo" aria-hidden="true">A</span>
+        <span class="logo" aria-hidden="true"></span>
         <div>
           <h1>Alias</h1>
           <p class="tagline">Review what’s shared before using cloud AI.</p>
@@ -51,15 +51,15 @@
         <p id="scanStatus" class="status" role="status"></p>
       </section>
 
-      <section class="card" aria-labelledby="h-out">
+      <section class="card sheet" aria-labelledby="h-out">
         <div class="card-head">
           <h2 id="h-out"><span class="step">2</span> What leaves this device</h2>
-          <span class="scope cloud" id="outScope">Cloud preview</span>
+          <span class="scope" id="outScope">Preview</span>
         </div>
         <div class="only-idle explainer">
           <p><strong>How Alias works</strong></p>
           <ol>
-            <li>Alias scans the case on this device and replaces detected identifiers with tokens like <code>[[PERSON_1]]</code>. When available, the on-device model helps find names and other details.</li>
+            <li>Alias scans the case on this device and covers each identifier it finds with a labelled bar, like <span class="alias">Person 1</span>. The cloud sees <code>[[PERSON_1]]</code>, never the name. When available, the on-device model helps find names and other details.</li>
             <li>Review the preview and hide anything the scan missed.</li>
             <li>If you approve cloud use, Alias checks the outgoing text for known identifiers and recognised patterns before sending it.</li>
             <li><strong>Back on this device</strong>, the real names are put back into the answer.</li>
@@ -67,9 +67,12 @@
           <p>You can keep any case on this device. The routing policy can also keep cases local when Alias detects health details or identifying context.</p>
         </div>
         <p id="outSummary" class="summary only-review"></p>
-        <div id="context" class="context only-review"></div>
         <div id="readable" class="readable-list only-review" hidden></div>
-        <div id="outbound" class="doc outbound only-review"></div>
+        <div class="copy-wrap only-review">
+          <p id="stamp" class="stamp" hidden></p>
+          <div id="outbound" class="doc outbound"></div>
+        </div>
+        <div id="context" class="context only-review"></div>
         <label class="lock only-review"><input type="checkbox" id="lock" /> Keep this case on this device</label>
       </section>
 
@@ -83,8 +86,6 @@
           <label class="field-label" for="question">Question about the case</label>
           <input id="question" class="question" />
         </div>
-        <div id="route" class="route" aria-live="polite"></div>
-        <button id="run" class="primary run" disabled>Scan a document first</button>
         <p id="ran" class="ran" hidden></p>
         <div id="answer" class="answer"></div>
         <p id="answerMeta" class="meta" role="status"></p>
@@ -94,6 +95,12 @@
         </div>
       </section>
     </main>
+
+    <div class="release-bar" role="region" aria-label="Route and approval">
+      <div id="route" class="route" aria-live="polite"></div>
+      <button id="run" class="primary run" disabled>Scan a document first</button>
+      <p class="disclaimer">Masking reduces exposure; it is not anonymisation. Read the copy before you send it.</p>
+    </div>
 
     <details class="card ledger" id="ledger">
       <summary>Request history</summary>
@@ -109,7 +116,6 @@
 
     <footer class="foot">
       <span id="policyInfo"></span>
-      <span>Masking reduces exposure; it is not anonymisation. Always check before sending.</span>
       <a href="gate.html">Detection benchmark</a>
       <a href="compare.html">Blind brief comparison</a>
     </footer>

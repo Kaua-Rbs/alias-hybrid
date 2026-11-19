@@ -36,6 +36,7 @@ const s = {
   running: false,
   answer: '', // the last completed answer, names restored
   scanSeconds: '',
+  releasedAt: '',
   lastRun: '', // route, task and preview of the last completed run, to tell a repeat send from a new one
 };
 const deviceReady = () => s.device === 'available';
@@ -123,7 +124,8 @@ function render() {
   $('device').title = s.device === 'unavailable' ? 'Use Chrome on desktop with the on-device model (Gemini Nano) enabled.' : '';
   $('prepare').hidden = s.device !== 'downloadable' && s.device !== 'check-failed';
   $('prepare').textContent = s.device === 'check-failed' ? 'Retry model check' : 'Download on-device model';
-  $('policyInfo').textContent = `Policy “${s.policy.pack}” (Remote Config) · context risk → ${s.policy.contextRisk}`;
+  $('policyInfo').textContent = `Routing policy “${s.policy.pack}”, from Remote Config. Identifying context ${
+    s.policy.contextRisk === 'local' ? 'keeps a case on this device' : 'shows a warning'}.`;
   $('scan').toggleAttribute('disabled', s.phase === 'scanning' || devicePending());
   $('scan').textContent = devicePending() && s.device !== 'check-failed' ? 'Waiting for the on-device model…' : 'Scan for identifiers';
   for (const sample of $('samples').querySelectorAll('button')) sample.disabled = s.phase === 'scanning';
@@ -148,7 +150,7 @@ function renderReview(v: Vault) {
   const d = decision(v, preview);
   const hold = approvalHold(d, preview, v);
   renderOutbound(v, preview, d, hold);
-  renderContext(document, preview);
+  renderContext(document, preview, v);
   renderRoute(d, hold, preview);
 }
 
@@ -203,10 +205,15 @@ function renderSource(v: Vault) {
 
 function renderOutbound(v: Vault, masked: string, d: Decision, hold: string | null) {
   const sends = sendsToCloud(d);
-  $('outScope').textContent = hold ? 'Review pending' : sends ? 'Cloud preview' : 'Nothing is sent';
-  $('outScope').className = `scope ${sends && !hold ? 'cloud' : 'local'}`;
-  $('outSummary').innerHTML = `<strong>${v.size}</strong> identifier${v.size === 1 ? '' : 's'} held on this device · about ${estimateTokens(masked)} tokens of masked text${
-    hold ? ' in the preview.' : sends ? ' would be sent for this task.' : '. <strong>For this task, nothing leaves the device.</strong>'
+  $('outScope').textContent = sends ? 'Leaves this device' : 'Nothing is sent';
+  $('outScope').className = `scope ${sends ? 'cloud' : 'local'}`;
+  const released = sends && s.lastRun === runKey(d, masked);
+  $('stamp').hidden = !released && sends;
+  $('stamp').className = `stamp ${released ? 'released' : 'withheld'}`;
+  $('stamp').innerHTML = released ? `Released<small>${esc(s.releasedAt)} · masked copy</small>` : 'Not sent<small>Stays on this device</small>';
+  const words = masked.split(/\s+/).filter(Boolean).length;
+  $('outSummary').innerHTML = `<strong>${v.size}</strong> identifier${v.size === 1 ? '' : 's'} withheld on this device. ${
+    sends ? `This copy, ${words} words, is what the cloud would receive.` : '<strong>For this task, nothing leaves the device.</strong>'
   }`;
   let html = esc(masked);
   if (s.contextReview?.text === masked) {
@@ -215,8 +222,7 @@ function renderOutbound(v: Vault, masked: string, d: Decision, hold: string | nu
   const readable = sends ? suspects(v, masked) : [];
   const re = wholeWordRegex(readable.map((r) => esc(r.text)));
   if (re) html = html.replace(re, (m) => `<mark class="readable">${m}</mark>`);
-  html = html.replace(/\[\[([A-Z_]+)_\d+\]\]/g, (m, type: string) =>
-    `<span class="alias t-${type}" title="${esc(v.restore(m) ?? '')} · sent as ${m}">${m}</span>`);
+  html = bars(html, v);
   $('outbound').innerHTML = html;
   $('readable').hidden = !readable.length;
   $('readable').innerHTML = readable.length
@@ -227,7 +233,12 @@ function renderOutbound(v: Vault, masked: string, d: Decision, hold: string | nu
   $('outbound').classList.toggle('dim', !sends);
 }
 
-function renderContext(documentText: string, preview: string) {
+/** Each token becomes a labelled bar ("PERSON 2"); hovering decodes it, on this device only. Takes escaped HTML. */
+const bars = (html: string, v: Vault) =>
+  html.replace(/\[\[([A-Z_]+)_(\d+)\]\]/g, (m, type: string, n: string) =>
+    `<span class="alias t-${type}" title="${esc(v.restore(m) ?? '')} · sent as ${m}">${type.replace(/_/g, ' ')} ${n}</span>`);
+
+function renderContext(documentText: string, preview: string, v: Vault) {
   const box = $('context');
   if (!deviceReady()) {
     box.innerHTML = '<p class="risk r-unknown">Context check needs the on-device model. Read the masked text yourself: could a coworker still tell who this is?</p>';
@@ -243,9 +254,14 @@ function renderContext(documentText: string, preview: string) {
   if (!current || !result) {
     box.innerHTML = `<p class="risk r-unknown">${current ? 'The context check failed.' : 'Check the current preview for details that could identify someone.'} <button class="link" data-act="recheck">${current ? 'Retry context check' : 'Check context'}</button></p>`;
   } else {
-    const label = { low: 'Low', medium: 'Medium', high: 'High' }[result.risk];
-    box.innerHTML = `<p class="risk r-${result.risk}"><strong>${label} re-identification risk from context.</strong> ${
-      clues.length ? 'These phrases can still point to a person:' : ''
+    const [label, level, verdict] = {
+      low: ['Low', 1, 'A coworker is unlikely to tell who this is.'],
+      medium: ['Medium', 2, 'A coworker could narrow this to a few people.'],
+      high: ['High', 3, 'A coworker could probably tell who this is.'],
+    }[result.risk] as [string, number, string];
+    const ramp = [1, 2, 3].map((i) => `<i class="${i <= level ? 'on' : ''}"></i>`).join('');
+    box.innerHTML = `<p class="risk r-${result.risk}"><span class="ramp" aria-hidden="true">${ramp}</span><strong>${label} risk from context.</strong> ${verdict}${
+      clues.length ? ' These phrases still point to someone:' : ''
     }</p>`;
   }
   const list = document.createElement('ul');
@@ -260,23 +276,28 @@ function renderContext(documentText: string, preview: string) {
     li.append(actions);
     list.append(li);
   };
-  for (const c of clues.filter((c) => !s.generalised.has(c.text))) {
+  for (const c of clues.filter((c) => !s.generalised.has(c.text) && !s.kept.has(c.text))) {
     item(
-      `<q>${esc(c.text)}</q> <span class="kind">${c.kind}${c.why ? ` · ${esc(c.why)}` : ''}</span>`,
+      `<q>${bars(esc(c.text), v)}</q> <span class="kind">${c.kind}${c.why ? ` · ${bars(esc(c.why), v)}` : ''}</span>`,
       c.text,
       !documentText.includes(c.text)
         ? 'Edit the question to change this detail.'
-        : s.kept.has(c.text)
-        ? 'Kept as written <button class="link" data-act="undo">Undo</button>'
         : [...s.generalised.values()].some((to) => to.includes(c.text)) // already a rewrite: no rewrite chains
-          ? '<button class="ghost" data-act="keep">Keep</button>'
-          : '<button data-act="generalise">Generalise</button> <button class="ghost" data-act="keep">Keep</button>',
+          ? '<button data-act="keep">Keep as written</button>'
+          : '<button data-act="generalise">Make vaguer</button> <button class="ghost" data-act="keep">Keep as written</button>',
     );
   }
   // Rewrites stay listed after a re-check replaces the clues, so the user can always see and undo them.
   for (const [from, to] of s.generalised)
-    item(`<span class="kind">Rewritten on this device</span> <q>${esc(from)}</q> → <q>${esc(to)}</q>`, from, '<button class="link" data-act="undo">Undo</button>');
+    item(`<span class="kind">Made vaguer on this device:</span> <s>${bars(esc(from), v)}</s> → <q>${bars(esc(to), v)}</q>`, from, '<button class="link" data-act="undo">Undo</button>');
   if (list.children.length) box.append(list);
+  const kept = clues.filter((c) => s.kept.has(c.text));
+  if (kept.length) {
+    const line = document.createElement('p');
+    line.className = 'kept-line';
+    line.innerHTML = `Kept as written: ${kept.map((c) => `<span data-clue="${esc(c.text)}"><q>${bars(esc(c.text), v)}</q> <button class="link" data-act="undo">Undo</button></span>`).join(', ')}`;
+    box.append(line);
+  }
 }
 
 const runKey = (d: Decision, preview: string) => `${d.route}\n${s.task}\n${preview}`;
@@ -284,8 +305,8 @@ const runKey = (d: Decision, preview: string) => `${d.route}\n${s.task}\n${previ
 function renderRoute(d: Decision, hold: string | null, preview: string) {
   $('route').className = hold ? 'route' : `route r-${d.route}`;
   $('route').innerHTML = hold
-    ? '<div class="route-head"><span class="badge">Cloud approval pending</span></div>'
-    : `<div class="route-head"><span class="badge">${ROUTE_LABEL[d.route]}</span><span class="rule" title="Policy rule that decided">${d.ruleId}</span></div><p>${esc(d.reason)}</p>`;
+    ? `<span class="badge">${ROUTE_LABEL[d.route]}</span><span class="rule">Rule ${d.ruleId}</span><p>Approval pending: ${esc(hold.toLowerCase())}.</p>`
+    : `<span class="badge">${ROUTE_LABEL[d.route]}</span><span class="rule" title="The routing-policy rule that decided">Rule ${d.ruleId}</span><p>${esc(d.reason)}</p>`;
   const run = $<HTMLButtonElement>('run');
   const repeat = !s.running && s.lastRun === runKey(d, preview);
   const checkable = hold === CHECK_CONTEXT; // the button runs the check instead of pointing elsewhere
@@ -376,7 +397,7 @@ Phrase: "${clue}"`;
     else s.generalised.set(clue, out);
   } catch (e) {
     if (s.contextReview !== review || s.phase !== 'review') return;
-    setStatus(`Could not generalise on this device: ${(e as Error).message}`);
+    setStatus(`Could not make it vaguer on this device: ${(e as Error).message}`);
   }
   await checkContext(); // the device confirms the new text before the route may change
 }
@@ -466,6 +487,7 @@ async function run() {
     }
     s.answer = text;
     s.lastRun = runKey(d, preview);
+    s.releasedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   } catch (e) {
     outcome = e instanceof LeakError ? 'Blocked' : 'Failed';
     $('answer').innerHTML = '';
@@ -612,7 +634,7 @@ $('context').onclick = (e) => {
   if (act === 'recheck') return void checkContext();
   if (act === 'generalise') {
     btn.disabled = true;
-    btn.textContent = 'Generalising on device…';
+    btn.textContent = 'Rewriting on this device…';
     return void generalise(clue);
   }
   if (act === 'keep') s.kept.add(clue);

@@ -23,13 +23,13 @@ export const RULES: Rule[] = [
   { id: 'R4', route: 'local', when: (c) => c.locked,
     reason: () => 'You locked this document to the device.' },
   { id: 'R5', route: 'local', when: (c, p) => p.contextRisk === 'local' && c.contextRisk === 'high' && !!c.openClue,
-    reason: (c) => `Names are hidden, but "${c.openClue}" can still point to a person. Kept on device; generalise the clues to use the cloud.` },
+    reason: (c) => `Names are hidden, but "${c.openClue}" can still point to a person. Kept on this device. Make the clues vaguer to use the cloud.` },
   { id: 'R6', route: 'local', when: (c, p) => p.localTasks.includes(c.task) && c.tokens <= p.localMaxTokens,
     reason: (c) => `Short "${c.task}" task: the on-device model is enough. Nothing left this device.` },
   { id: 'R7', route: 'refuse', when: (c, p) => c.tokens > p.cloudMaxTokens,
     reason: () => 'This document is too long. Split it and try again.' },
   { id: 'R8', route: 'masked-cloud', when: () => true,
-    reason: (c) => `Needs cloud quality. ${c.maskedCount} identifier(s) masked first.` },
+    reason: (c) => `Needs cloud reasoning. ${c.maskedCount} identifier${c.maskedCount === 1 ? '' : 's'} masked first.` },
 ];
 
 export function decide(ctx: RouteContext, policy: Policy): Decision {
