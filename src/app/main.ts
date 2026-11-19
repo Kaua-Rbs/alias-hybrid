@@ -36,6 +36,7 @@ const s = {
   running: false,
   answer: '', // the last completed answer, names restored
   scanSeconds: '',
+  caseLabel: '', // sample name, or empty for pasted text
   releasedAt: '',
   lastRun: '', // route, task and preview of the last completed run, to tell a repeat send from a new one
 };
@@ -132,6 +133,7 @@ function render() {
   $('scanHelp').hidden = s.phase !== 'edit' || s.device !== 'unavailable';
 
   if (s.phase !== 'review') {
+    $('caseLabel').hidden = true;
     shownRoute = '';
     shownTokens = new Map();
     $('route').innerHTML = '';
@@ -143,6 +145,9 @@ function render() {
   const v = buildVault();
   renderSource(v);
   renderReview(v);
+  const words = s.text.split(/\s+/).filter(Boolean).length;
+  $('caseLabel').hidden = false;
+  $('caseLabel').textContent = `${s.caseLabel || 'Pasted case'} · ${words} words${s.caseLabel ? ' · fictional' : ''}`;
   $('reviewStatus').textContent = `${v.size} identifier${v.size === 1 ? '' : 's'} hidden${
     s.scanSeconds ? ` · scanned in ${s.scanSeconds} s on this device` : ''}. ${reviewHint()}`;
 }
@@ -210,11 +215,14 @@ function renderOutbound(v: Vault, masked: string, d: Decision, hold: string | nu
   const sends = sendsToCloud(d);
   $('outScope').textContent = sends ? 'Leaves this device' : 'Nothing is sent';
   $('outScope').className = `scope ${sends ? 'cloud' : 'local'}`;
-  const released = sends && s.lastRun === runKey(d, masked);
-  const pressed = released && !$('stamp').classList.contains('released'); // only the moment it lands
-  $('stamp').hidden = !released && sends;
-  $('stamp').className = `stamp ${released ? 'released' : 'withheld'}${pressed ? ' press' : ''}`;
-  $('stamp').innerHTML = released ? `Released<small>${esc(s.releasedAt)} · masked copy</small>` : 'Not sent<small>Stays on this device</small>';
+  const done = s.lastRun === runKey(d, masked);
+  const released = sends && done;
+  const pressed = done && !$('stamp').classList.contains('landed'); // only the moment a run lands
+  $('stamp').hidden = sends && !done;
+  $('stamp').className = `stamp ${released ? 'released' : 'withheld'}${done ? ' landed' : ''}${pressed ? ' press' : ''}`;
+  $('stamp').innerHTML = released
+    ? `Released<small>${esc(s.releasedAt)} · masked copy</small>`
+    : `Not sent<small>${done ? `Ran on this device · ${esc(s.releasedAt)}` : 'Stays on this device'}</small>`;
   const words = masked.split(/\s+/).filter(Boolean).length;
   $('outSummary').innerHTML = `<strong>${v.size}</strong> identifier${v.size === 1 ? '' : 's'} withheld on this device. ${
     sends ? `This copy, ${words} words, is what the cloud would receive.` : '<strong>For this task, nothing leaves the device.</strong>'
@@ -560,6 +568,7 @@ $('samples').replaceChildren(
 function loadSample(sample: (typeof SAMPLES)[number]) {
   $('replace').hidden = true;
   $<HTMLTextAreaElement>('input').value = sample.text;
+  s.caseLabel = sample.label;
   s.phase = 'edit';
   s.locked = false;
   $<HTMLInputElement>('lock').checked = false;
@@ -582,6 +591,7 @@ function askReplace(sample: (typeof SAMPLES)[number]) {
   box.querySelector('button')?.focus();
 }
 
+$('input').oninput = () => (s.caseLabel = '');
 $('scan').onclick = scan;
 $('edit').onclick = () => {
   s.phase = 'edit';
