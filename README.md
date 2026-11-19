@@ -62,6 +62,6 @@ The blind comparison page shows two briefs for the same synthetic investigation 
 
 ## Limits
 
-Masking reduces exposure. Read the preview for missed identifiers and for details that still point to someone. Pattern-only mode can recognise formats such as email addresses and phone numbers. Names, health details, and identifying context require manual review in that mode. Keep a case on-device when it needs to stay local. A browser without the model cannot run a local brief.
+Masking reduces exposure. Read the preview for missed identifiers and for details that still point to someone. Pattern-only mode can recognise formats such as email addresses and phone numbers. Names, health details, and identifying context require manual review in that mode. Keep a case on-device when it needs to stay local. The free-tier cloud model is sometimes busy and can stop mid-answer. Alias then discards the partial answer and retries the same approved text up to three times; if all three fail, press the button again a minute later. A browser without the model cannot run a local brief.
 
 License: [Apache-2.0](LICENSE)
