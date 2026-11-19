@@ -87,6 +87,18 @@
       </section>
     </main>
 
+    <details class="card ledger" id="ledger">
+      <summary>Request history</summary>
+      <p class="status">Only request metadata is stored in this browser.</p>
+      <p id="ledgerStatus" role="status"></p>
+      <div class="ledger-scroll">
+        <table id="ledgerTable" hidden aria-label="Request history">
+          <thead><tr><th scope="col">Time</th><th scope="col">Route</th><th scope="col">Rule</th><th scope="col">Identifiers withheld</th><th scope="col">Latency</th><th scope="col">Input tokens (est.)</th><th scope="col">Outcome</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+
     <footer class="foot">
       <span id="policyInfo"></span>
       <span>Masking reduces exposure; it is not anonymisation. Always check before sending.</span>

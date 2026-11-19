@@ -193,6 +193,12 @@ mark.clue { background: var(--clue); color: inherit; border-radius: 3px; padding
 .route.r-refuse { background: var(--bad-bg); border-color: transparent; } .r-refuse .badge { color: var(--bad); }
 .run { width: 100%; padding: 10px; }
 
+.ledger { margin: 0 auto 16px; width: calc(100% - 32px); max-width: 1552px; }
+.ledger summary { cursor: pointer; font-weight: 700; }
+.ledger-scroll { overflow: auto; }
+.ledger table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+.ledger th, .ledger td { padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ledger td:nth-child(4) { white-space: normal; }
 .answer { margin-top: 12px; }
 .answer:empty { display: none; }
 .answer h4 { margin: 12px 0 4px; font-size: 14px; }

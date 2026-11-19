@@ -10,6 +10,7 @@ import { DEFAULT_POLICY, TASKS, type Decision, type Route, type Task } from '../
 import { estimateTokens, type Entity, type EntityType } from '../core/types';
 import { Vault } from '../core/vault';
 import { watchPolicy } from '../firebase/policy';
+import { appendRequest, listRequests, withheldByType } from './ledger';
 import { SAMPLES } from './samples';
 import './style.css';
 
@@ -370,6 +371,32 @@ function clearAnswer() {
   $('answerMeta').textContent = '';
 }
 
+async function renderLedger() {
+  const status = $('ledgerStatus');
+  const table = $<HTMLTableElement>('ledgerTable');
+  try {
+    const requests = await listRequests();
+    const local = requests.filter((request) => request.route === 'local').length;
+    const cloud = requests.length - local;
+    status.textContent = requests.length
+      ? `${requests.length} request${requests.length === 1 ? '' : 's'} · ${local} on-device · ${cloud} cloud`
+      : 'No requests recorded yet.';
+    const rows = table.tBodies[0]!;
+    rows.replaceChildren();
+    for (const request of requests) {
+      const row = rows.insertRow();
+      const types = Object.entries(request.withheld).map(([type, count]) => `${type} ${count}`).join(', ');
+      for (const value of [new Date(request.time).toLocaleString(), ROUTE_LABEL[request.route], request.ruleId,
+        types || '—', `${(request.milliseconds / 1000).toFixed(1)} s`, String(request.inputTokens), request.outcome]) {
+        row.insertCell().textContent = value;
+      }
+    }
+    table.hidden = !requests.length;
+  } catch {
+    status.textContent = 'Request history is unavailable in this browser.';
+  }
+}
+
 async function run() {
   if (s.phase !== 'review' || s.running) return;
   const v = buildVault();
@@ -383,6 +410,9 @@ async function run() {
   s.running = true;
   clearAnswer();
   render();
+  const time = new Date().toISOString();
+  const input = d.route === 'local' ? taskPrompt(s.task, s.text, question) : taskPrompt(s.task, masked, cloudQuestion);
+  let outcome: 'Completed' | 'Failed' | 'Blocked' = 'Completed';
   const t0 = performance.now();
   let text = '';
   const show = (chunk: string) => {
@@ -391,12 +421,12 @@ async function run() {
   };
   try {
     if (d.route === 'local') {
-      const { stream, response } = await localTask.generateContentStream(taskPrompt(s.task, s.text, question));
+      const { stream, response } = await localTask.generateContentStream(input);
       for await (const c of stream) show(c.text());
       const source = (await response).inferenceSource;
       $('answerMeta').textContent = `${source === 'on_device' ? 'Ran on this device' : `Ran: ${source}`} · ${secs(t0)} s · nothing was sent.`;
     } else {
-      const gen = askCloud(taskPrompt(s.task, masked, cloudQuestion), v, { isAllowed: (e) => s.excluded.has(e.text) });
+      const gen = askCloud(input, v, { isAllowed: (e) => s.excluded.has(e.text) });
       let r = await gen.next();
       for (; !r.done; r = await gen.next()) show(r.value);
       const { inferenceSource, unknownAliases } = r.value;
@@ -405,18 +435,30 @@ async function run() {
       }`;
     }
   } catch (e) {
+    outcome = e instanceof LeakError ? 'Blocked' : 'Failed';
     $('answerMeta').textContent =
       e instanceof LeakError
         ? `Blocked before sending: ${e.leaks.join(', ')} would have left the device. Hide them, or click them in the document to confirm they are not identifiers.`
         : `Failed: ${(e as Error).message}`;
   }
+  const milliseconds = Math.round(performance.now() - t0);
   s.running = false;
   render();
+  try {
+    await appendRequest({ time, route: d.route, ruleId: d.ruleId, withheld: sendsToCloud(d) ? withheldByType(v) : {},
+      milliseconds, inputTokens: estimateTokens(input), outcome });
+    if ($<HTMLDetailsElement>('ledger').open) await renderLedger();
+  } catch {
+    $('ledgerStatus').textContent = 'This request could not be saved in history.';
+  }
 }
 
 // ---------- wiring ----------
 
 mountTasks();
+$<HTMLDetailsElement>('ledger').ontoggle = () => {
+  if ($<HTMLDetailsElement>('ledger').open) void renderLedger();
+};
 
 $('samples').replaceChildren(
   ...SAMPLES.map((sample) => {
