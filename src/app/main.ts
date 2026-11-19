@@ -28,7 +28,7 @@ const s = {
   locked: false,
   task: 'summarise' as Task,
   policy: DEFAULT_POLICY,
-  device: 'checking' as Awaited<ReturnType<typeof deviceAvailability>> | 'checking',
+  device: 'checking' as Awaited<ReturnType<typeof deviceAvailability>> | 'checking' | 'check-failed',
   running: false,
 };
 const deviceReady = () => s.device === 'available';
@@ -90,6 +90,7 @@ function decision(v: Vault, masked: string): Decision {
 
 const DEVICE_LABEL = {
   checking: ['warn', 'Checking on-device model…'],
+  'check-failed': ['bad', 'Could not check the on-device model'],
   available: ['ok', 'On-device model ready'],
   downloadable: ['warn', 'On-device model not downloaded'],
   downloading: ['warn', 'Downloading on-device model…'],
@@ -109,10 +110,11 @@ function render() {
   $('device').className = `pill ${tone}`;
   $('device').textContent = label;
   $('device').title = s.device === 'unavailable' ? 'Use Chrome on desktop with the on-device model (Gemini Nano) enabled.' : '';
-  $('prepare').hidden = s.device !== 'downloadable';
+  $('prepare').hidden = s.device !== 'downloadable' && s.device !== 'check-failed';
+  $('prepare').textContent = s.device === 'check-failed' ? 'Retry model check' : 'Download on-device model';
   $('policyInfo').textContent = `Policy “${s.policy.pack}” (Remote Config) · context risk → ${s.policy.contextRisk}`;
   $('scan').toggleAttribute('disabled', s.phase === 'scanning' || devicePending());
-  $('scan').textContent = devicePending() ? 'Waiting for the on-device model…' : 'Scan for identifiers';
+  $('scan').textContent = devicePending() && s.device !== 'check-failed' ? 'Waiting for the on-device model…' : 'Scan for identifiers';
   for (const sample of $('samples').querySelectorAll('button')) sample.disabled = s.phase === 'scanning';
   $('scanHelp').hidden = s.phase !== 'edit' || s.device !== 'unavailable';
   renderTasks();
@@ -485,6 +487,11 @@ $('context').onclick = (e) => {
 };
 
 $('prepare').onclick = async () => {
+  if (s.device === 'check-failed') {
+    s.device = 'checking';
+    render();
+    return refreshDevice();
+  }
   s.device = 'downloading';
   render();
   try {
@@ -503,7 +510,7 @@ watchPolicy((policy) => {
 });
 async function refreshDevice() {
   const previous = s.device;
-  s.device = await deviceAvailability();
+  s.device = await deviceAvailability().catch(() => 'check-failed' as const);
   if (s.device !== previous) render();
   if (s.device === 'downloading') setTimeout(refreshDevice, 2000);
 }
