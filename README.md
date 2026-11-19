@@ -48,7 +48,7 @@ Remote Config supplies the routing policy. The route card shows the winning rule
 
 The detection benchmark uses 40 deterministic synthetic documents held out from prompt tuning. It compares pattern scanning, model-assisted detection, and a second pass over masked text. Recall requires every occurrence of a gold identifier to be covered. Precision measures exact text and type matches. Timing includes detector and masking work on the short documents, including per-call overhead.
 
-Single run on Linux with desktop Chrome 158.0.8127.36 on an AMD Ryzen 7 260 laptop. [Full per-type results](docs/benchmark.json)
+Single run on 2026-11-19 with desktop Chrome 158.0.8127.36 on Ubuntu 24.04, on a laptop with an AMD Ryzen 7 260 CPU, an NVIDIA GeForce RTX 5060 Laptop GPU (8 GB) and 32 GB of RAM. [Full per-type results](docs/benchmark.json)
 
 | Detector | Direct-identifier recall | Documents with any identifier left | Seconds per 1,000 words |
 | --- | ---: | ---: | ---: |
