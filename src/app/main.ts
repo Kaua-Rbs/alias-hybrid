@@ -67,6 +67,7 @@ const openClues = () => (contextResult()?.clues ?? []).filter((c) => !s.generali
 const sendsToCloud = (d: Decision) => d.route === 'masked-cloud' || d.route === 'reduced';
 const suspects = (v: Vault, preview: string) => readableSuspects(preview, v, new Set([...s.dismissed, ...s.excluded]));
 
+const CHECK_CONTEXT = 'Check context before sending';
 function approvalHold(d: Decision, preview: string, v: Vault): string | null {
   if (!sendsToCloud(d)) return null;
   const readable = suspects(v, preview).length;
@@ -74,7 +75,7 @@ function approvalHold(d: Decision, preview: string, v: Vault): string | null {
   if (devicePending()) return 'Wait for the on-device model';
   if (!deviceReady()) return null;
   if (s.contextReview?.result === 'checking') return 'Checking context…';
-  if (s.contextReview?.text !== preview) return 'Check context before sending';
+  if (s.contextReview?.text !== preview) return CHECK_CONTEXT;
   return s.contextReview.result === 'failed' ? 'Context check failed' : null;
 }
 
@@ -287,11 +288,12 @@ function renderRoute(d: Decision, hold: string | null, preview: string) {
     : `<div class="route-head"><span class="badge">${ROUTE_LABEL[d.route]}</span><span class="rule" title="Policy rule that decided">${d.ruleId}</span></div><p>${esc(d.reason)}</p>`;
   const run = $<HTMLButtonElement>('run');
   const repeat = !s.running && s.lastRun === runKey(d, preview);
-  run.disabled = s.running || d.route === 'refuse' || hold !== null;
+  const checkable = hold === CHECK_CONTEXT; // the button runs the check instead of pointing elsewhere
+  run.disabled = s.running || d.route === 'refuse' || (hold !== null && !checkable);
   run.classList.toggle('primary', !repeat);
   run.textContent = s.running
     ? 'Running…'
-    : hold ?? (d.route === 'refuse'
+    : checkable ? 'Check context before sending' : hold ?? (d.route === 'refuse'
       ? 'Cannot run'
       : d.route === 'local'
         ? repeat ? 'Run again on this device' : 'Run on this device'
@@ -423,7 +425,9 @@ async function run() {
   const cloudQuestion = maskedQuestion(v);
   const preview = reviewText(masked, cloudQuestion);
   const d = decision(v, preview);
-  if (d.route === 'refuse' || approvalHold(d, preview, v)) return;
+  const hold = approvalHold(d, preview, v);
+  if (hold === CHECK_CONTEXT) return void checkContext();
+  if (d.route === 'refuse' || hold) return;
   if (s.task === 'ask' && !question) return setStatus('Type your question first.');
   s.running = true;
   clearAnswer();
