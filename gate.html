@@ -15,17 +15,25 @@
     </style>
   </head>
   <body>
-    <h1>Alias: detection gate</h1>
-    <p>Day-1 check: can the on-device model find identifiers well enough? Status: <b id="status">checking…</b></p>
+    <nav><a href="/">Back to Alias</a></nav>
+    <h1>Detection benchmark</h1>
+    <p>Measure three detector settings against 40 held-out synthetic documents. Recall counts an identifier only when every occurrence is covered. Precision requires an exact match for text and type.</p>
+    <p id="status" role="status">Checking the on-device model…</p>
     <p>
-      <button id="prepare">1. Prepare on-device model</button>
-      <button id="run">2. Run gate (8 documents)</button>
+      <button id="prepare" hidden>Download on-device model</button>
+      <button id="run" disabled>Run benchmark</button>
     </p>
-    <div id="summary"></div>
+    <p id="summary" role="status"></p>
+    <table id="results" hidden>
+      <thead><tr><th scope="col">Detector</th><th scope="col">Direct recall</th><th scope="col">Documents with identifiers left</th><th scope="col">Seconds per 1,000 words</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <a id="download" download="benchmark.json" hidden>Download per-type results</a>
     <pre id="json" hidden></pre>
     <h2>Try your own text</h2>
+    <label for="input">Text to scan on this device</label>
     <textarea id="input" placeholder="Paste text with names, emails, phone numbers…"></textarea>
-    <p><button id="scan">Scan</button> <span id="scanTime"></span></p>
+    <p><button id="scan" disabled>Scan</button> <span id="scanTime"></span></p>
     <pre id="masked"></pre>
     <script type="module" src="/src/gate.ts"></script>
   </body>

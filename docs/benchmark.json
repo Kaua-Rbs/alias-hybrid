@@ -1,0 +1,275 @@
+{
+  "dataset": "alias-held-out-v1",
+  "documents": 40,
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "timestamp": "2026-11-19T13:03:15.141Z",
+  "results": {
+    "patterns": {
+      "seconds": 0,
+      "secondsPer1000Words": 0,
+      "directRecallPct": 29.4,
+      "docsWithResidualIdentifiers": 40,
+      "docsStillNamingSomeone": 40,
+      "perType": {
+        "PERSON": {
+          "gold": 80,
+          "covered": 0,
+          "predicted": 0,
+          "matched": 0,
+          "recallPct": 0,
+          "precisionPct": null
+        },
+        "ORG": {
+          "gold": 30,
+          "covered": 0,
+          "predicted": 0,
+          "matched": 0,
+          "recallPct": 0,
+          "precisionPct": null
+        },
+        "ADDRESS": {
+          "gold": 20,
+          "covered": 0,
+          "predicted": 0,
+          "matched": 0,
+          "recallPct": 0,
+          "precisionPct": null
+        },
+        "HEALTH": {
+          "gold": 20,
+          "covered": 0,
+          "predicted": 0,
+          "matched": 0,
+          "recallPct": 0,
+          "precisionPct": null
+        },
+        "ID_NUMBER": {
+          "gold": 20,
+          "covered": 0,
+          "predicted": 0,
+          "matched": 0,
+          "recallPct": 0,
+          "precisionPct": null
+        },
+        "EMAIL": {
+          "gold": 30,
+          "covered": 30,
+          "predicted": 30,
+          "matched": 30,
+          "recallPct": 100,
+          "precisionPct": 100
+        },
+        "PHONE": {
+          "gold": 20,
+          "covered": 20,
+          "predicted": 20,
+          "matched": 20,
+          "recallPct": 100,
+          "precisionPct": 100
+        },
+        "ACCOUNT": {
+          "gold": 0,
+          "covered": 0,
+          "predicted": 0,
+          "matched": 0,
+          "recallPct": null,
+          "precisionPct": null
+        },
+        "URL": {
+          "gold": 0,
+          "covered": 0,
+          "predicted": 0,
+          "matched": 0,
+          "recallPct": null,
+          "precisionPct": null
+        },
+        "IP": {
+          "gold": 0,
+          "covered": 0,
+          "predicted": 0,
+          "matched": 0,
+          "recallPct": null,
+          "precisionPct": null
+        }
+      }
+    },
+    "model": {
+      "seconds": 71.05,
+      "secondsPer1000Words": 31.97,
+      "directRecallPct": 82.4,
+      "docsWithResidualIdentifiers": 30,
+      "docsStillNamingSomeone": 14,
+      "perType": {
+        "PERSON": {
+          "gold": 80,
+          "covered": 66,
+          "predicted": 66,
+          "matched": 66,
+          "recallPct": 82.5,
+          "precisionPct": 100
+        },
+        "ORG": {
+          "gold": 30,
+          "covered": 24,
+          "predicted": 24,
+          "matched": 24,
+          "recallPct": 80,
+          "precisionPct": 100
+        },
+        "ADDRESS": {
+          "gold": 20,
+          "covered": 14,
+          "predicted": 24,
+          "matched": 12,
+          "recallPct": 70,
+          "precisionPct": 50
+        },
+        "HEALTH": {
+          "gold": 20,
+          "covered": 10,
+          "predicted": 12,
+          "matched": 10,
+          "recallPct": 50,
+          "precisionPct": 83.3
+        },
+        "ID_NUMBER": {
+          "gold": 20,
+          "covered": 10,
+          "predicted": 11,
+          "matched": 10,
+          "recallPct": 50,
+          "precisionPct": 90.9
+        },
+        "EMAIL": {
+          "gold": 30,
+          "covered": 30,
+          "predicted": 30,
+          "matched": 30,
+          "recallPct": 100,
+          "precisionPct": 100
+        },
+        "PHONE": {
+          "gold": 20,
+          "covered": 20,
+          "predicted": 20,
+          "matched": 20,
+          "recallPct": 100,
+          "precisionPct": 100
+        },
+        "ACCOUNT": {
+          "gold": 0,
+          "covered": 0,
+          "predicted": 0,
+          "matched": 0,
+          "recallPct": null,
+          "precisionPct": null
+        },
+        "URL": {
+          "gold": 0,
+          "covered": 0,
+          "predicted": 0,
+          "matched": 0,
+          "recallPct": null,
+          "precisionPct": null
+        },
+        "IP": {
+          "gold": 0,
+          "covered": 0,
+          "predicted": 0,
+          "matched": 0,
+          "recallPct": null,
+          "precisionPct": null
+        }
+      }
+    },
+    "double-check": {
+      "seconds": 139.02,
+      "secondsPer1000Words": 62.56,
+      "directRecallPct": 95.3,
+      "docsWithResidualIdentifiers": 15,
+      "docsStillNamingSomeone": 1,
+      "perType": {
+        "PERSON": {
+          "gold": 80,
+          "covered": 79,
+          "predicted": 83,
+          "matched": 78,
+          "recallPct": 98.8,
+          "precisionPct": 94
+        },
+        "ORG": {
+          "gold": 30,
+          "covered": 29,
+          "predicted": 30,
+          "matched": 29,
+          "recallPct": 96.7,
+          "precisionPct": 96.7
+        },
+        "ADDRESS": {
+          "gold": 20,
+          "covered": 16,
+          "predicted": 30,
+          "matched": 16,
+          "recallPct": 80,
+          "precisionPct": 53.3
+        },
+        "HEALTH": {
+          "gold": 20,
+          "covered": 11,
+          "predicted": 14,
+          "matched": 11,
+          "recallPct": 55,
+          "precisionPct": 78.6
+        },
+        "ID_NUMBER": {
+          "gold": 20,
+          "covered": 17,
+          "predicted": 18,
+          "matched": 16,
+          "recallPct": 85,
+          "precisionPct": 88.9
+        },
+        "EMAIL": {
+          "gold": 30,
+          "covered": 30,
+          "predicted": 30,
+          "matched": 30,
+          "recallPct": 100,
+          "precisionPct": 100
+        },
+        "PHONE": {
+          "gold": 20,
+          "covered": 20,
+          "predicted": 20,
+          "matched": 20,
+          "recallPct": 100,
+          "precisionPct": 100
+        },
+        "ACCOUNT": {
+          "gold": 0,
+          "covered": 0,
+          "predicted": 0,
+          "matched": 0,
+          "recallPct": null,
+          "precisionPct": null
+        },
+        "URL": {
+          "gold": 0,
+          "covered": 0,
+          "predicted": 0,
+          "matched": 0,
+          "recallPct": null,
+          "precisionPct": null
+        },
+        "IP": {
+          "gold": 0,
+          "covered": 0,
+          "predicted": 0,
+          "matched": 0,
+          "recallPct": null,
+          "precisionPct": null
+        }
+      }
+    }
+  }
+}
