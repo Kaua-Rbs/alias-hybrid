@@ -187,9 +187,9 @@ mark.readable { background: transparent; color: inherit; font-weight: 700; outli
 .readable-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .readable-list q { font: 700 16px var(--typed); margin-right: auto; }
 
-.copy-wrap { position: relative; margin-bottom: 14px; }
+.copy-wrap { margin-bottom: 14px; }
 .stamp {
-  position: absolute; top: -6px; right: 4px; z-index: 1; pointer-events: none;
+  display: table; margin: 2px 6px 10px auto; pointer-events: none;
   padding: 4px 10px; border: 3px solid currentColor; font: 700 15px/1.2 var(--ui); letter-spacing: 0.12em; text-transform: uppercase;
   transform: rotate(-4deg); background: color-mix(in srgb, var(--paper) 82%, transparent);
 }
