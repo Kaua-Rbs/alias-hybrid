@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alias · Blind brief comparison</title>
+  </head>
+  <body>
+    <main class="evaluation">
+      <nav><a href="/">Back to Alias</a></nav>
+      <h1>Blind brief comparison</h1>
+      <p>Use one fictional investigation to compare redaction time and brief quality. The on-device model reads the original case. The cloud model receives the masked copy below.</p>
+      <details><summary>Read the synthetic case</summary><div class="doc" id="case"></div></details>
+
+      <section aria-labelledby="timing-heading">
+        <h2 id="timing-heading">Time the redaction</h2>
+        <p>Give each of the three names a distinct token like <code>[[PERSON_1]]</code> and use it every time that name appears. Keep the rest of the text as written. The assisted trial includes detection and review time.</p>
+        <div class="actions">
+          <button id="manual" disabled>Start manual trial</button>
+          <button id="assisted" disabled>Start assisted trial</button>
+        </div>
+        <div id="trial" hidden>
+          <label for="redaction">Case text to redact</label>
+          <textarea id="redaction" rows="8"></textarea>
+          <button id="finish">Finish trial</button>
+          <button id="cancel" class="ghost">Cancel trial</button>
+        </div>
+        <p id="timing" role="status"></p>
+        <ol id="times"></ol>
+      </section>
+
+      <section aria-labelledby="brief-heading">
+        <h2 id="brief-heading">Score the briefs</h2>
+        <details><summary>Review the masked cloud input</summary><div class="doc" id="outbound"></div></details>
+        <p id="model-status" role="status">Checking the on-device model…</p>
+        <button id="generate" class="primary" disabled>Generate local and masked cloud briefs</button>
+        <p id="generation" role="status"></p>
+        <div id="briefs" class="briefs" hidden></div>
+        <button id="reveal" hidden disabled>Reveal inference sources</button>
+        <p id="revealed" role="status"></p>
+      </section>
+    </main>
+    <script type="module" src="/src/eval/compare.ts"></script>
+  </body>
+</html>
