@@ -88,7 +88,13 @@
           <input id="question" class="question" />
         </div>
         <p id="ran" class="ran" hidden></p>
-        <div id="answer" class="answer"></div>
+        <div id="answer" class="answer-preview">
+          <div id="answerContent" class="answer"></div>
+        </div>
+        <div id="answerReading" class="answer-actions answer-reading" hidden>
+          <button id="expandAnswer" aria-controls="answer" aria-expanded="false" hidden>Read more</button>
+          <button id="openReader" aria-haspopup="dialog">Full-screen reader</button>
+        </div>
         <p id="answerMeta" class="meta" role="status"></p>
         <div class="answer-actions">
           <button id="retry" hidden>Try again</button>
@@ -96,6 +102,17 @@
         </div>
       </section>
     </main>
+
+    <dialog id="resultReader" class="result-reader" aria-labelledby="readerTitle">
+      <header class="reader-header">
+        <div>
+          <h2 id="readerTitle">Result</h2>
+          <p id="readerRoute" class="scope" hidden></p>
+        </div>
+        <form method="dialog"><button autofocus>Close reader</button></form>
+      </header>
+      <div id="readerAnswer" class="answer reader-answer" tabindex="0" role="region" aria-label="Full result"></div>
+    </dialog>
 
     <div class="release-bar" role="region" aria-label="Route and approval">
       <div id="route" class="route" aria-live="polite"></div>

@@ -20,6 +20,11 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const secs = (t0: number) => ((performance.now() - t0) / 1000).toFixed(1);
 
+const answerPreview = $('answer');
+const answerContent = $('answerContent');
+const expandAnswer = $('expandAnswer');
+const resultReader = $<HTMLDialogElement>('resultReader');
+
 const s = {
   phase: 'edit' as 'edit' | 'scanning' | 'review',
   text: '',
@@ -432,12 +437,29 @@ Phrase: "${clue}"`;
   await checkContext(); // the device confirms the new text before the route may change
 }
 
+function updateAnswerPreview() {
+  if (answerPreview.classList.contains('is-expanded')) return;
+  const truncated = answerPreview.scrollHeight > answerPreview.clientHeight;
+  answerPreview.classList.toggle('is-truncated', truncated);
+  expandAnswer.hidden = !truncated;
+}
+
+function setAnswerExpanded(expanded: boolean) {
+  answerPreview.classList.toggle('is-expanded', expanded);
+  expandAnswer.setAttribute('aria-expanded', String(expanded));
+  expandAnswer.textContent = expanded ? 'Show less' : 'Read more';
+  updateAnswerPreview();
+}
+
 function clearAnswer() {
   s.answer = '';
   s.lastRun = '';
-  $('answer').innerHTML = '';
+  answerContent.replaceChildren();
+  resultReader.close();
+  setAnswerExpanded(false);
   $('answerMeta').textContent = '';
   $('ran').hidden = true;
+  $('answerReading').hidden = true;
   $('answerActions').hidden = true;
   $('retry').hidden = true;
 }
@@ -488,10 +510,10 @@ async function run() {
   let outcome: 'Completed' | 'Failed' | 'Blocked' = 'Completed';
   const t0 = performance.now();
   let text = '';
-  $('answer').setAttribute('aria-busy', 'true');
+  answerPreview.setAttribute('aria-busy', 'true');
   const show = (chunk: string) => {
     text += chunk;
-    $('answer').innerHTML = md(text);
+    answerContent.innerHTML = md(text);
   };
   const ran = (where: 'device' | 'cloud', label: string) => {
     $('ran').className = `ran ran-${where}`;
@@ -510,7 +532,7 @@ async function run() {
         isAllowed: (e) => s.excluded.has(e.text),
         onRetry: (n, of) => {
           text = ''; // the partial answer is discarded: the retry starts the answer over
-          $('answer').innerHTML = '';
+          answerContent.replaceChildren();
           $('answerMeta').textContent = `The cloud model is busy, retrying (${n} of ${of})…`;
         },
       });
@@ -527,7 +549,7 @@ async function run() {
     s.releasedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   } catch (e) {
     outcome = e instanceof LeakError ? 'Blocked' : 'Failed';
-    $('answer').innerHTML = '';
+    answerContent.replaceChildren();
     $('answerMeta').textContent =
       e instanceof LeakError
         ? `Blocked before sending: ${e.leaks.join(', ')} would have left the device. Hide them, or click them in the document to confirm they are not identifiers.`
@@ -537,8 +559,9 @@ async function run() {
     $('retry').hidden = e instanceof LeakError;
     if (!(e instanceof LeakError)) console.warn('Alias run failed', e);
   }
-  $('answerActions').hidden = !s.answer;
-  $('answer').removeAttribute('aria-busy');
+  $('answerActions').hidden = $('answerReading').hidden = !s.answer;
+  answerPreview.removeAttribute('aria-busy');
+  updateAnswerPreview();
   const milliseconds = Math.round(performance.now() - t0);
   s.running = false;
   render();
@@ -607,6 +630,28 @@ $('edit').onclick = () => {
 };
 $('run').onclick = run;
 $('retry').onclick = run;
+const previewSize = new ResizeObserver(updateAnswerPreview);
+previewSize.observe(answerContent);
+previewSize.observe(answerPreview);
+expandAnswer.onclick = () => {
+  const expanded = !answerPreview.classList.contains('is-expanded');
+  setAnswerExpanded(expanded);
+  if (!expanded) expandAnswer.scrollIntoView({ block: 'nearest' });
+};
+$('openReader').onclick = () => {
+  if (!s.answer) return;
+  const content = $('readerAnswer');
+  content.innerHTML = md(s.answer);
+  content.classList.toggle('is-long', answerPreview.classList.contains('is-truncated'));
+  const ran = $('ran');
+  const route = $('readerRoute');
+  route.textContent = ran.textContent;
+  route.className = ran.classList.contains('ran-cloud') ? 'scope cloud' : 'scope local';
+  route.hidden = ran.hidden;
+  resultReader.showModal();
+  resultReader.scrollTop = 0;
+};
+resultReader.onclose = () => $('readerAnswer').replaceChildren();
 $('copyAnswer').onclick = async () => {
   try {
     await navigator.clipboard.writeText(s.answer);
