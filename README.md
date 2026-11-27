@@ -48,15 +48,15 @@ Remote Config supplies the routing policy. The release bar shows the route, the 
 
 The detection benchmark uses 40 deterministic synthetic documents held out from prompt tuning. It compares pattern scanning, model-assisted detection, and a second pass over masked text. Recall requires every occurrence of a gold identifier to be covered. Precision measures exact text and type matches. Timing includes detector and masking work on the short documents, including per-call overhead.
 
-Single run on 2026-11-19 with desktop Chrome 158.0.8127.36 on Ubuntu 24.04, on a laptop with an AMD Ryzen 7 260 CPU, an NVIDIA GeForce RTX 5060 Laptop GPU (8 GB) and 32 GB of RAM. [Full per-type results](docs/benchmark.json)
+Mean of five runs on 2026-11-19 with Chrome 158.0.8127.36 (headless) on Ubuntu 24.04, on a laptop with an AMD Ryzen 7 260 CPU, an NVIDIA GeForce RTX 5060 Laptop GPU (8 GB) and 32 GB of RAM. The model's output varies from run to run, so brackets give the lowest and highest run. [Every run, with per-type results](docs/benchmark.json)
 
 | Detector | Direct-identifier recall | Documents with any identifier left | Seconds per 1,000 words |
 | --- | ---: | ---: | ---: |
 | Regex only | 29.4% | 40/40 | <0.01 |
-| Regex + model | 82.4% | 30/40 | 31.97 |
-| Regex + model + double check | 95.3% | 15/40 | 62.56 |
+| Regex + model | 84.1% (83.5–85.3) | 27.8/40 (25–30) | 30.7 |
+| Regex + model + double check | 95.1% (93.5–96.5) | 12.8/40 (11–15) | 52.2 |
 
-The second pass reduced the number of documents with a readable name from 14 to 1, but health-detail recall reached only 55%. Review remains part of the workflow. The benchmark measures the second pass as an experimental setting.
+The second pass cut the documents with a readable name from 13.2 to 0.4 on average (from 11–15 to 0–1), but health-detail recall averaged only 64% (60–70%). Review remains part of the workflow. The benchmark measures the second pass as an experimental setting.
 
 The blind comparison page shows two briefs for the same synthetic investigation in randomized order. Score both against its fixed checklist before revealing the inference source. In one blind run, the on-device brief and the masked-cloud brief each scored **4/5**. Both lost the evidence-quality point for adding a detail the case notes did not support. This result covers one synthetic case. Separate manual and assisted redaction timers measure reviewer time.
 
