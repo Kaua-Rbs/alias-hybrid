@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alias · Workspace</title>
+    <meta name="description" content="Review what’s shared before using cloud AI." />
+  </head>
+  <body data-phase="edit">
+    <header class="top">
+      <div class="brand">
+        <a class="brand-home" href="/" aria-label="Alias home">
+          <span class="logo" aria-hidden="true"></span>
+          <h1>Alias</h1>
+        </a>
+        <p id="caseLabel" class="case-label" hidden></p>
+      </div>
+      <div class="device">
+        <span id="device" class="pill">Checking on-device model…</span>
+        <button id="prepare" class="ghost" hidden>Download on-device model</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card" aria-labelledby="h-source">
+        <div class="card-head">
+          <h2 id="h-source"><span class="step">1</span> Case document</h2>
+          <span class="scope local">Stays on this device</span>
+        </div>
+        <div class="samples" id="samples"></div>
+        <div id="replace" class="replace" role="alert" hidden></div>
+        <label class="field-label only-edit" for="input">Text to scan</label>
+        <textarea id="input" class="only-edit" spellcheck="false" placeholder="Paste a report, a witness statement or interview notes…"></textarea>
+        <div id="source" class="doc only-review"></div>
+        <div class="toolbar">
+          <button id="scan" class="primary only-edit">Scan for identifiers</button>
+          <span class="only-review mask-tools">
+            <select id="maskType" aria-label="Type of the selected text">
+              <option value="PERSON">Person</option>
+              <option value="ORG">Organisation</option>
+              <option value="ADDRESS">Address</option>
+              <option value="ID_NUMBER">ID or number</option>
+              <option value="HEALTH">Health</option>
+            </select>
+            <button id="maskSel">Hide selected text</button>
+            <button id="edit" class="ghost">Edit text</button>
+          </span>
+        </div>
+        <p id="scanHelp" class="status" hidden>Pattern scanning finds details like emails and phone numbers. Names and health details need manual review.</p>
+        <p id="reviewStatus" class="status only-review"></p>
+        <p id="scanStatus" class="status" role="status"></p>
+      </section>
+
+      <section class="card sheet" aria-labelledby="h-out">
+        <div class="card-head">
+          <h2 id="h-out"><span class="step">2</span> What leaves this device</h2>
+          <span class="scope" id="outScope">Preview</span>
+        </div>
+        <p class="status only-idle">Scan a case to preview what would be shared if you approve cloud use.</p>
+        <p id="outSummary" class="summary only-review"></p>
+        <div id="readable" class="readable-list only-review" hidden></div>
+        <div class="copy-wrap only-review">
+          <p id="stamp" class="stamp" hidden></p>
+          <div id="outbound" class="doc outbound"></div>
+        </div>
+        <div id="context" class="context only-review"></div>
+        <label class="lock only-review"><input type="checkbox" id="lock" /> Keep this case on this device</label>
+      </section>
+
+      <section class="card" aria-labelledby="h-result">
+        <div class="card-head">
+          <h2 id="h-result"><span class="step">3</span> Result</h2>
+          <span class="scope local">Names restored on this device</span>
+        </div>
+        <fieldset class="task-picker"><legend class="field-label">Task</legend><div class="tasks" id="tasks"></div></fieldset>
+        <div id="questionField" hidden>
+          <label class="field-label" for="question">Question about the case</label>
+          <input id="question" class="question" />
+        </div>
+        <p id="ran" class="ran" hidden></p>
+        <div id="answer" class="answer-preview">
+          <div id="answerContent" class="answer"></div>
+        </div>
+        <div id="answerReading" class="answer-actions answer-reading" hidden>
+          <button id="expandAnswer" aria-controls="answer" aria-expanded="false" hidden>Read more</button>
+          <button id="openReader" aria-haspopup="dialog">Full-screen reader</button>
+        </div>
+        <p id="answerMeta" class="meta" role="status"></p>
+        <div class="answer-actions">
+          <button id="retry" hidden>Try again</button>
+          <span id="answerActions" hidden><button id="copyAnswer">Copy result</button> <button id="downloadAnswer">Download .md</button></span>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="resultReader" class="result-reader" aria-labelledby="readerTitle">
+      <header class="reader-header">
+        <div>
+          <h2 id="readerTitle">Result</h2>
+          <p id="readerRoute" class="scope" hidden></p>
+        </div>
+        <form method="dialog"><button autofocus>Close reader</button></form>
+      </header>
+      <div id="readerAnswer" class="answer reader-answer" tabindex="0" role="region" aria-label="Full result"></div>
+    </dialog>
+
+    <div class="release-bar" role="region" aria-label="Route and approval">
+      <div id="route" class="route" aria-live="polite"></div>
+      <button id="run" class="primary run" disabled>Scan a document first</button>
+      <p class="disclaimer">Masking reduces exposure; it is not anonymisation. Read the copy before you send it.</p>
+    </div>
+
+    <details class="card ledger" id="ledger">
+      <summary>Request history</summary>
+      <p class="status">Only request metadata is stored in this browser.</p>
+      <p id="ledgerStatus" role="status"></p>
+      <div class="ledger-scroll">
+        <table id="ledgerTable" hidden aria-label="Request history">
+          <thead><tr><th scope="col">Time</th><th scope="col">Route</th><th scope="col">Rule</th><th scope="col">Identifiers withheld</th><th scope="col">Latency</th><th scope="col">Input tokens (est.)</th><th scope="col">Outcome</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+
+    <footer class="foot">
+      <span id="policyInfo"></span>
+      <a href="gate.html">Detection benchmark</a>
+      <a href="compare.html">Blind brief comparison</a>
+    </footer>
+    <script type="module" src="/src/app/main.ts"></script>
+  </body>
+</html>

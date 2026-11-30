@@ -1,87 +1,6 @@
 /* Alias: "Redacted Release". The outgoing text is a release copy whose redactions can be checked. */
 
-@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/fonts/archivo-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/fonts/archivo-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: 'Courier Prime'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/courier-prime-400-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: 'Courier Prime'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/courier-prime-400-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: 'Courier Prime'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/courier-prime-700-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: 'Courier Prime'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/courier-prime-700-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-
-:root {
-  color-scheme: light dark;
-  --desk: #dde1e5;
-  --sheet: #ffffff;
-  --sheet-border: transparent;
-  --paper: #ffffff;
-  --ink: #141414;
-  --ink-2: #4b4c4a;
-  --rule: #c8cdd2;
-  --rule-strong: #858b92;
-  --bar: #121212;
-  --bar-label: #ffffff;
-  --header: #121212;
-  --header-ink: #f2f2ee;
-  /* The header is dark in both modes, so its secondary colours are not redefined for dark mode. */
-  --header-ink-2: #b9bab5;
-  --header-rule: #4a4b48;
-  --header-rule-strong: #6b6c68;
-  --header-ok: #9fe0bd;
-  --header-warn: #f2c063;
-  --header-bad: #ff9b92;
-  --stamp: #b3261e;
-  --stamp-tint: #fbeae8;
-  --warn: #7a4f00;
-  --warn-tint: #fbf0d9;
-  --ok: #1d5e43;
-  --ok-tint: #e3f1e9;
-  --clue: #f7e3a3;
-  --t-person: #ece6fb; --t-person-ink: #4a2c9a;
-  --t-org: #dff3f1; --t-org-ink: #11625a;
-  --t-contact: #e3ecfb; --t-contact-ink: #234c99;
-  --t-place: #fcebdc; --t-place-ink: #8a4413;
-  --t-health: #fbe4e6; --t-health-ink: #9b1c2c;
-  --t-id: #ececec; --t-id-ink: #3d3d3d;
-  --sheet-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 14px 28px -14px rgb(0 0 0 / 0.28);
-  --ui: 'Archivo', ui-sans-serif, system-ui, sans-serif;
-  --typed: 'Courier Prime', 'Courier New', ui-monospace, monospace;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  font: 16px/1.55 var(--ui);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --desk: #0f1012;
-    --paper: #1b1c1f;
-    --sheet: #24262a;
-    --sheet-border: #5c5e62;
-    --ink: #ecece8;
-    --ink-2: #a9aaa5;
-    --rule: #34363a;
-    --rule-strong: #5c5e62;
-    --bar: #ecece8;
-    --bar-label: #121212;
-    --header: #050506;
-    --stamp: #ff8a80;
-    --stamp-tint: #3b1a18;
-    --warn: #f2c063;
-    --warn-tint: #36290f;
-    --ok: #7fd3a8;
-    --ok-tint: #15301f;
-    --clue: #5a4a10;
-    --t-person: #2e2550; --t-person-ink: #cdbcff;
-    --t-org: #143a36; --t-org-ink: #8fe0d6;
-    --t-contact: #1b2c4a; --t-contact-ink: #a9c6ff;
-    --t-place: #3e2a18; --t-place-ink: #f5c08e;
-    --t-health: #44202a; --t-health-ink: #ffb3bf;
-    --t-id: #2c2c2c; --t-id-ink: #d6d6d6;
-    --sheet-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 16px 32px -16px rgb(0 0 0 / 0.8);
-  }
-}
+@import './theme.css';
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -102,7 +21,9 @@ code { font-family: var(--typed); font-size: 0.95em; }
 .case-label { margin: 0 0 0 10px; padding-left: 14px; border-left: 1px solid var(--header-rule); font-size: 14px; font-weight: 600; color: var(--header-ink); }
 .logo { display: inline-block; width: 30px; height: 12px; background: var(--header-ink); }
 h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
-.tagline { margin: 0; color: var(--header-ink-2); font-size: 13px; }
+.brand-home { display: flex; align-items: center; gap: 14px; text-decoration: none; min-height: 28px; }
+.brand-home:hover { text-decoration: underline; }
+@media (pointer: coarse) { .brand-home { min-height: 44px; } }
 .device { display: flex; align-items: center; gap: 8px; }
 .pill { padding: 4px 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid currentColor; }
 .pill.ok { color: var(--header-ok); }
@@ -187,9 +108,6 @@ mark.readable { background: transparent; color: inherit; font-weight: 700; outli
 
 /* ---------- release copy (pane 2) ---------- */
 .summary { margin: 0 0 12px; font-size: 15px; }
-.explainer ol { padding-left: 22px; margin: 10px 0; }
-.explainer li { margin-bottom: 8px; }
-.explainer p { margin: 0 0 10px; }
 .lock { display: flex; gap: 10px; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 15px; }
 .lock input { width: 20px; height: 20px; accent-color: var(--ink); margin: 0; }
 

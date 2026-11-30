@@ -25,7 +25,7 @@ npm test
 npm run build
 ```
 
-Open the Vite URL. When Chrome offers the model download, start it and wait for **On-device model ready**. For local cloud calls against the configured Firebase project, register an App Check debug token for the web app in the Firebase console, copy `.env.example` to `.env.local`, and fill in `VITE_APPCHECK_DEBUG_TOKEN`. Restart Vite after editing the file. Keep the token out of Git and use the hosted demo if you lack access to the Firebase project.
+Open the Vite URL and select **Open workspace**. When Chrome offers the model download, start it and wait for **On-device model ready**. For local cloud calls against the configured Firebase project, register an App Check debug token for the web app in the Firebase console, copy `.env.example` to `.env.local`, and fill in `VITE_APPCHECK_DEBUG_TOKEN`. Restart Vite after editing the file. Keep the token out of Git and use the hosted demo if you lack access to the Firebase project.
 
 ## How a request runs
 
